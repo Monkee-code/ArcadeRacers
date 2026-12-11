@@ -174,8 +174,8 @@ def check(src: updater.Source, app_dir: Path, state: dict, get_json=updater._get
         elif lower[key] not in done:
             done[lower[key]] = {"origin": m.origin, "ver": m.ver, "since": time.strftime("%Y-%m-%d %H:%M"),
                                 "note": "found installed"}
-        elif done[lower[key]].get("ver") != m.ver:
-            st.updates.append(m)
+        elif done[lower[key]].get("origin", m.origin) == m.origin and done[lower[key]].get("ver") != m.ver:
+            st.updates.append(m)  # only against where it came from: GameBanana's copy of a release pack isn't newer
     return st
 
 

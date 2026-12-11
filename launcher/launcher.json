@@ -186,7 +186,10 @@
           "ffb": "port-wip",
           "url": "https://github.com/alphanu1/daytona-arcade-recomp",
           "note": "Static recompilation of Revision A (daytona.zip in its roms folder). Force feedback is experimental: set it on its launcher's Controls tab (Esc in game).",
-          "source": "daytona-recomp"
+          "source": "daytona-recomp",
+          "multiplayer": {
+            "local": "LAN link (1994 set, experimental)"
+          }
         },
         {
           "id": "remodel",
@@ -197,7 +200,27 @@
           "extra_args": null,
           "note": "reModel: no wheel force feedback yet (pad rumble only). Supermodel keeps the drive board.",
           "source": "remodel",
-          "url": "https://github.com/asdfgasfhsn/reModel"
+          "url": "https://github.com/asdfgasfhsn/reModel",
+          "multiplayer": {
+            "local": "LAN link"
+          }
+        },
+        {
+          "id": "remodel2p",
+          "label": "reModel, 2-player split screen",
+          "emulator": "remodel",
+          "ffb": "none",
+          "args": null,
+          "extra_args": [
+            "--players",
+            "2"
+          ],
+          "note": "Two linked machines on one split screen, a controller each (reModel's Play together).",
+          "source": "remodel",
+          "url": "https://github.com/asdfgasfhsn/reModel",
+          "multiplayer": {
+            "local": "2-player split screen (up to 4 in reModel)"
+          }
         }
       ],
       "libretro": [
@@ -230,7 +253,11 @@
           "ffb": "port",
           "url": "https://github.com/wanszai/Sega-Rally-Championship-1995",
           "note": "Native port with wheel and force feedback; the ROM zip sits beside the exe.",
-          "source": "segarally-port"
+          "source": "segarally-port",
+          "multiplayer": {
+            "online": "up to 8, cross-platform",
+            "local": "2-player split screen, LAN link"
+          }
         },
         {
           "id": "recomp",
@@ -250,7 +277,27 @@
           "extra_args": null,
           "note": "reModel: no wheel force feedback yet (pad rumble only). Supermodel keeps the drive board.",
           "source": "remodel",
-          "url": "https://github.com/asdfgasfhsn/reModel"
+          "url": "https://github.com/asdfgasfhsn/reModel",
+          "multiplayer": {
+            "local": "LAN link"
+          }
+        },
+        {
+          "id": "remodel2p",
+          "label": "reModel, 2-player split screen",
+          "emulator": "remodel",
+          "ffb": "none",
+          "args": null,
+          "extra_args": [
+            "--players",
+            "2"
+          ],
+          "note": "Two linked machines on one split screen, a controller each (reModel's Play together).",
+          "source": "remodel",
+          "url": "https://github.com/asdfgasfhsn/reModel",
+          "multiplayer": {
+            "local": "2-player split screen (up to 4 in reModel)"
+          }
         }
       ],
       "libretro": [
@@ -275,7 +322,27 @@
           "extra_args": null,
           "note": "reModel: no wheel force feedback yet (pad rumble only). Supermodel keeps the drive board.",
           "source": "remodel",
-          "url": "https://github.com/asdfgasfhsn/reModel"
+          "url": "https://github.com/asdfgasfhsn/reModel",
+          "multiplayer": {
+            "local": "LAN link"
+          }
+        },
+        {
+          "id": "remodel2p",
+          "label": "reModel, 2-player split screen",
+          "emulator": "remodel",
+          "ffb": "none",
+          "args": null,
+          "extra_args": [
+            "--players",
+            "2"
+          ],
+          "note": "Two linked machines on one split screen, a controller each (reModel's Play together).",
+          "source": "remodel",
+          "url": "https://github.com/asdfgasfhsn/reModel",
+          "multiplayer": {
+            "local": "2-player split screen (up to 4 in reModel)"
+          }
         }
       ],
       "libretro": [
@@ -301,7 +368,27 @@
           "extra_args": null,
           "note": "reModel: no wheel force feedback yet (pad rumble only). Supermodel keeps the drive board.",
           "source": "remodel",
-          "url": "https://github.com/asdfgasfhsn/reModel"
+          "url": "https://github.com/asdfgasfhsn/reModel",
+          "multiplayer": {
+            "local": "LAN link"
+          }
+        },
+        {
+          "id": "remodel2p",
+          "label": "reModel, 2-player split screen",
+          "emulator": "remodel",
+          "ffb": "none",
+          "args": null,
+          "extra_args": [
+            "--players",
+            "2"
+          ],
+          "note": "Two linked machines on one split screen, a controller each (reModel's Play together).",
+          "source": "remodel",
+          "url": "https://github.com/asdfgasfhsn/reModel",
+          "multiplayer": {
+            "local": "2-player split screen (up to 4 in reModel)"
+          }
         }
       ],
       "libretro": [
@@ -326,7 +413,27 @@
           "extra_args": null,
           "note": "reModel: no wheel force feedback yet (pad rumble only). Supermodel keeps the drive board.",
           "source": "remodel",
-          "url": "https://github.com/asdfgasfhsn/reModel"
+          "url": "https://github.com/asdfgasfhsn/reModel",
+          "multiplayer": {
+            "local": "LAN link"
+          }
+        },
+        {
+          "id": "remodel2p",
+          "label": "reModel, 2-player split screen",
+          "emulator": "remodel",
+          "ffb": "none",
+          "args": null,
+          "extra_args": [
+            "--players",
+            "2"
+          ],
+          "note": "Two linked machines on one split screen, a controller each (reModel's Play together).",
+          "source": "remodel",
+          "url": "https://github.com/asdfgasfhsn/reModel",
+          "multiplayer": {
+            "local": "2-player split screen (up to 4 in reModel)"
+          }
         }
       ],
       "libretro": [
@@ -350,7 +457,11 @@
           "ffb": "port",
           "url": "https://github.com/wanszai/DaytonaUSA2",
           "note": "Native port with wheel and force feedback; the ROM zips sit beside the exe.",
-          "source": "daytona2-port"
+          "source": "daytona2-port",
+          "multiplayer": {
+            "online": "regional servers",
+            "local": "LAN link"
+          }
         }
       ]
     },
@@ -410,7 +521,11 @@
           "ffb": "port",
           "url": "https://github.com/wanszai/Scud-Race",
           "note": "Native port with wheel and force feedback; the ROM zips sit beside the exe.",
-          "source": "scud-port"
+          "source": "scud-port",
+          "multiplayer": {
+            "online": "EU server",
+            "local": "LAN link"
+          }
         }
       ]
     },
@@ -681,7 +796,10 @@
           "ffb": "port",
           "url": "https://github.com/wanszai/Ridge-Racer-Collection",
           "note": "Ridge Racer, Ridge Racer 2 and Rave Racer in one port: pick the game in its menu.",
-          "source": "rrc-port"
+          "source": "rrc-port",
+          "multiplayer": {
+            "online": "up to 8"
+          }
         },
         {
           "id": "namco22",
@@ -693,7 +811,10 @@
           "ffb": "port",
           "url": "https://github.com/spacestate1/namco22-decompile",
           "note": "Decompiled. Wheel force feedback, online play for up to 8. Esc: menu (free play, controls, FFB strength).",
-          "source": "namco22"
+          "source": "namco22",
+          "multiplayer": {
+            "online": "up to 8"
+          }
         }
       ],
       "libretro": [
@@ -752,7 +873,10 @@
           "ffb": "port",
           "url": "https://github.com/OpenGP-dev/OpenGP",
           "note": "Recompiled from your USA disc image. The first Play builds the game (once per version). Force feedback is set on its Controls page.",
-          "source": "opengp"
+          "source": "opengp",
+          "multiplayer": {
+            "local": "linked cabinets over LAN, up to 4"
+          }
         }
       ],
       "default": "opengp"
@@ -785,7 +909,11 @@
           "ffb": "port",
           "url": "https://github.com/smolderyguest/Super3DXPlus",
           "note": "Native port built from your TeknoParrot copy by its setup.bat (an hour the first time). Basic wheel force feedback.",
-          "source": "super3dxplus"
+          "source": "super3dxplus",
+          "multiplayer": {
+            "online": "versus (rollback netcode)",
+            "local": "LAN versus"
+          }
         }
       ]
     },
@@ -886,7 +1014,11 @@
       "note": "Native port. For a wheel: Controller Options, switch from Controller to Wheel.",
       "libretro": [
         "MAME/Virtua Racing"
-      ]
+      ],
+      "multiplayer": {
+        "online": "up to 8 (experimental)",
+        "local": "system link over LAN"
+      }
     },
     {
       "id": "ridgera2",
@@ -928,7 +1060,10 @@
           "source": null,
           "note": "A centring spring only (MAME doesn't produce the motor command)."
         }
-      ]
+      ],
+      "multiplayer": {
+        "online": "up to 8"
+      }
     },
     {
       "id": "motoxgo",
@@ -970,9 +1105,17 @@
           "ffb": "port",
           "url": "https://github.com/hyp36rmax/multi-device-input",
           "note": "Your game folder as it is, with C2C Multi Input: wheel force feedback (HYP36R Force 2.0).",
-          "source": "outrun-multi-input"
+          "source": "outrun-multi-input",
+          "multiplayer": {
+            "online": "community server",
+            "local": "LAN"
+          }
         }
-      ]
+      ],
+      "multiplayer": {
+        "online": "community server",
+        "local": "LAN"
+      }
     },
     {
       "id": "ct3",
@@ -1001,7 +1144,10 @@
       "libretro": [
         "Sega_-_Naomi_2/Initial D Arcade Stage Ver. 3 (Japan, Rev C) (GDS-0032C)",
         "Sega_-_Naomi_2/Initial D Arcade Stage Ver. 3 (Export) (GDS-0033)"
-      ]
+      ],
+      "multiplayer": {
+        "online": "battles"
+      }
     },
     {
       "id": "rush",

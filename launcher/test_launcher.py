@@ -11,6 +11,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from unittest import mock
+from dataclasses import replace
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 import artwork  # noqa: E402
@@ -680,6 +681,10 @@ class ModsTests(unittest.TestCase):
         self.assertEqual(self.listed, [])  # GameBanana zips are listed once
         self.sums = "ccc  Track-ENNA.zip\n"
         self.assertEqual([m.folder for m in self.check(state).updates], ["ENNA"])
+        real = self.get_json
+        self.get_json = lambda url: (_ for _ in ()).throw(OSError("403")) if url == self.REL else real(url)
+        st = self.check(state)  # GitHub refuses: GameBanana's ENNA is not taken for an update of the release's
+        self.assertEqual((st.updates, bool(st.failed)), ([], True))
 
     def test_installs_from_either_layout(self):
         state = {}
@@ -715,6 +720,50 @@ class ModsTests(unittest.TestCase):
         self.assertEqual(started, [[str(self.game / "game.exe")]])
         (self.game / "data" / "version.txt").write_text("0.3.95-community-replays.69")
         self.assertEqual(updater.check(self.src, self.app, {}, get_json=self.get_json).action, "current")
+
+
+class MultiplayerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        wl.pygame.init()
+        cls.app = wl.App(headless=True)
+
+    def tearDown(self):
+        self.app.builds = {}
+
+    def test_each_version_says_its_own(self):
+        app, emus = self.app, self.app.config.emulators
+        g = next(g for g in app.config.games if g.id == "ridgera2")
+        by_id = {vid: wl.multiplayer_of(e, emus) for vid, _, e in wl.game_versions(g, emus)}
+        self.assertEqual(by_id["main"], {"online": "up to 8"})
+        self.assertEqual(by_id["mame"], {})  # not the main entry's, carried over
+        self.assertEqual(app.multiplayer(g), {"online": "up to 8"})
+        app.builds["ridgera2"] = "mame"
+        self.assertEqual(app.multiplayer(g), {})
+        self.assertEqual([label for label, _ in app.multiplayer_anywhere(g)], ["Ridge Racer Collection (wanszai)"])
+
+    def test_the_multiplayer_tab(self):
+        app = self.app
+        app.tab = [t["id"] for t in app.tabs].index("multi")
+        ids = [g.id for g in app.tab_games()]
+        self.assertIn("raverace", ids)
+        self.assertIn("scud", ids)  # through its port
+        self.assertNotIn("f355", ids)
+        app.tab = 0
+
+    def test_teknoparrot_online_from_its_profile(self):
+        root = Path(tempfile.mkdtemp())
+        (root / "TP" / "GameProfiles").mkdir(parents=True)
+        (root / "TP" / "GameProfiles" / "A.xml").write_text("<GameProfile><HasTpoSupport>true</HasTpoSupport>")
+        (root / "TP" / "GameProfiles" / "B.xml").write_text("<GameProfile><HasTpoSupport>false</HasTpoSupport>")
+        emus = {"teknoparrot": {"exe": "TP/TeknoParrotUi.exe"}}
+        with mock.patch.object(wl, "APP_DIR", root):
+            a = wl.Game(id="a", title="A", system="teknoparrot", emulator="teknoparrot", rom="A.xml")
+            b = wl.Game(id="b", title="B", system="teknoparrot", emulator="teknoparrot", rom="B.xml")
+            self.assertEqual(wl.multiplayer_of(a, emus), {"online": "TeknoParrot Online"})
+            self.assertEqual(wl.multiplayer_of(b, emus), {})
+            mine = replace(b, multiplayer={"local": "LAN"})
+            self.assertEqual(wl.multiplayer_of(mine, emus), {"local": "LAN"})  # what launcher.json says comes first
 
 class FakeSDL:
     """Stands in for SDL2's haptic calls; records what the launcher asked of the wheel."""

@@ -14,7 +14,7 @@ artwork. You supply your own copies of the games you own; the launcher only poin
 
 | Folder | What it is |
 |---|---|
-| [`launcher`](launcher) | The launcher (Python + pygame-ce): grid and carousel views, a game's other versions (emulators, ports, recomps), update checks and installs for the emulators and ports, add-on (mod) installs, title-screen capture, and a per-game centring spring for games with no force feedback. Its [README](launcher/README.md) covers it all. |
+| [`launcher`](launcher) | The launcher (Python + pygame-ce): grid and carousel views, a game's other versions (emulators, ports, recomps), update checks and installs for the emulators and ports, add-on (mod) installs, title-screen capture, which games have online or local multiplayer (and in which version), and a per-game centring spring for games with no force feedback. Its [README](launcher/README.md) covers it all. |
 | [`mame-ffb`](mame-ffb) | A patch for MAME 0.289 that turns the drive-board output of several racers into wheel force feedback through SDL. |
 | [`dolphin-ffb`](dolphin-ffb) | Work in progress: Triforce (F-Zero AX) servo commands as wheel force in Dolphin. |
 | [`docs`](docs) | The force-feedback plan per game, drive-board ROM notes, and a VRS DirectForce Pro setup checklist. |

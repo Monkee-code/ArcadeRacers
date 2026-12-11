@@ -62,6 +62,7 @@ GREEN = (80, 205, 125)
 AMBER = (236, 172, 64)
 RED = (236, 92, 84)
 BLUE = (96, 170, 236)
+MULTI_COLORS = {"online": (44, 120, 210), "local": (150, 84, 200)}
 
 FFB_LABELS = {
     "native": ("Native FFB in the emulator (its drive board is emulated)", GREEN),
@@ -104,6 +105,7 @@ class Game:
     capture_after: float | None = None  # seconds from start to its title screen, for Capture title screens
     default: str | None = None  # the version used until you pick one (an id from versions); the entry itself if unset
     spring: int | None = None  # centring spring in percent, where the game has no force feedback (Menu changes it)
+    multiplayer: dict | None = None  # {"online": "how", "local": "how"}: what this version offers, as its project says
 
     @classmethod
     def from_dict(cls, d: dict) -> "Game":
@@ -274,6 +276,34 @@ def mame_spring_args(percent: int) -> list:
     return ["-ffb_gain", "100", "-ffb_spring", str(round(t * 100))]
 
 
+_TPO: dict = {}
+
+
+def multiplayer_of(g: Game, emulators: dict) -> dict:
+    """What g (as it runs) offers: its own "multiplayer", or for a TeknoParrot game, TeknoParrot Online when the
+    game's TeknoParrot profile says it has it (HasTpoSupport), so new TeknoParrot games need no entry."""
+    if g.multiplayer:
+        return {k: v for k, v in g.multiplayer.items() if k in ("online", "local") and v}
+    if g.emulator != "teknoparrot":
+        return {}
+    prof = g.rom or next((a.split("=", 1)[1] for a in (g.args or []) if str(a).startswith("--profile=")), None)
+    exe = emulators.get("teknoparrot", {}).get("exe")
+    if not prof or not exe:
+        return {}
+    path = resolve_path(exe, APP_DIR).parent / "GameProfiles" / prof
+    if path not in _TPO:
+        try:
+            _TPO[path] = bool(re.search(r"<HasTpoSupport>\s*true\s*</HasTpoSupport>",
+                                        path.read_text(encoding="utf-8", errors="replace"), re.I))
+        except OSError:
+            _TPO[path] = False
+    return {"online": "TeknoParrot Online"} if _TPO[path] else {}
+
+
+def multiplayer_tags(mp: dict) -> list:
+    return [t for t in ("online", "local") if mp.get(t)]
+
+
 def game_versions(game: Game, emulators: dict) -> list:
     """[(id, label, game as that version runs)]: the entry itself, its emulator's alternatives, its 'versions'."""
     if game.version_label:
@@ -288,7 +318,7 @@ def game_versions(game: Game, emulators: dict) -> list:
         out.append((alt, emulators[alt].get("short", alt), with_build(game, alt)))
     known = {f.name for f in fields(Game)} - {"id", "title", "system", "versions"}
     for v in game.versions or []:
-        base = replace(game, versions=None)
+        base = replace(game, versions=None, multiplayer=None)  # each version says its own
         if "exe" in v and "emulator" not in v:  # a port: nothing of the emulator's carries over
             base = replace(base, **_PORT_RESETS)
         over = {k: val for k, val in v.items() if k in known}
@@ -941,13 +971,30 @@ class App:
     def build_tabs(self):
         present = {g.system for g in self.config.games}
         self.tabs = [{"id": "all", "name": "All games", "color": "#5a6478"}]
+        if any(self.multiplayer_anywhere(g) for g in self.config.games):
+            self.tabs.append({"id": "multi", "name": "Multiplayer", "color": "#3c8ce0"})
         self.tabs += [s for s in self.config.systems if s["id"] in present]
         self.system_by_id = {s["id"]: s for s in self.config.systems}
         self.tab = min(self.tab, len(self.tabs) - 1)
 
     def tab_games(self) -> list:
         t = self.tabs[self.tab]["id"]
+        if t == "multi":
+            return [g for g in self.config.games if self.multiplayer_anywhere(g)]
         return list(self.config.games) if t == "all" else [g for g in self.config.games if g.system == t]
+
+    def multiplayer(self, g: Game) -> dict:
+        """What the version you'll start offers."""
+        return multiplayer_of(self.effective(g), self.config.emulators)
+
+    def multiplayer_anywhere(self, g: Game) -> list:
+        """[(version label, what it offers)] for every version of g that has online or local play."""
+        out = []
+        for _, label, e in game_versions(g, self.config.emulators):
+            mp = multiplayer_of(e, self.config.emulators)
+            if mp:
+                out.append((label, mp))
+        return out
 
     def current_game(self) -> Game | None:
         games = self.tab_games()
@@ -1796,6 +1843,7 @@ class App:
         version = self.version_label(g)
         src = self.source_of(g)
         spring_pct = self.spring_of(g)
+        elsewhere = self.multiplayer_anywhere(g)
         g = self.effective(g)
         x0 = GRID_LEFT
         y = GRID_TOP + ROWS_VISIBLE * ROW_STEP + 14
@@ -1832,6 +1880,15 @@ class App:
             status, c = (plan.problem if plan else "?"), RED
         self.screen.blit(text(wrap(status, 19, W - 2 * x0)[0], 19, c), (x0, y))
         y += 26
+        mp = multiplayer_of(g, self.config.emulators)
+        if mp:
+            words = " · ".join(f"{t.capitalize()}: {mp[t]}" for t in multiplayer_tags(mp))
+            self.screen.blit(text(wrap("Multiplayer · " + words, 17, W - 2 * x0)[0], 17, BLUE), (x0, y))
+            y += 24
+        elif elsewhere:
+            names = ", ".join(label for label, _ in elsewhere)
+            self.screen.blit(text(wrap(f"Multiplayer in {names} (Menu > Version)", 17, W - 2 * x0)[0], 17, DIM), (x0, y))
+            y += 24
         if g.note:
             self.screen.blit(text(wrap(g.note, 17, W - 2 * x0)[0], 17, FAINT), (x0, y))
             y += 24
@@ -1849,6 +1906,28 @@ class App:
         if plan:
             pygame.draw.circle(self.screen, (0, 0, 0), (rect.right - 13, rect.top + 13), r + 2)
             pygame.draw.circle(self.screen, self.status_color(plan), (rect.right - 13, rect.top + 13), r)
+        self.draw_multiplayer_tags(game, rect, r)
+
+    def draw_multiplayer_tags(self, game: Game, rect: pygame.Rect, r: int):
+        """ONLINE / LOCAL in the card's bottom right corner: filled for the version that will start, outlined when
+        only another version has it (Menu > Version)."""
+        tags = multiplayer_tags(self.multiplayer(game))
+        solid = bool(tags)
+        if not solid:
+            tags = [t for t in ("online", "local") if any(mp.get(t) for _, mp in self.multiplayer_anywhere(game))]
+        size = max(11, int(r * 2.3))
+        x = rect.right - 10
+        for tag in reversed(tags):
+            label = text(tag.upper(), size, TEXT if solid else mix(TEXT, MULTI_COLORS[tag], 0.35), True)
+            pill = pygame.Rect(0, 0, label.get_width() + size, label.get_height() + 2)
+            pill.bottomright = (x, rect.bottom - 9)
+            if solid:
+                pygame.draw.rect(self.screen, MULTI_COLORS[tag], pill, border_radius=pill.height // 2)
+            else:
+                pygame.draw.rect(self.screen, (12, 14, 20), pill, border_radius=pill.height // 2)
+                pygame.draw.rect(self.screen, MULTI_COLORS[tag], pill, 2, border_radius=pill.height // 2)
+            self.screen.blit(label, label.get_rect(center=pill.center))
+            x = pill.left - 5
 
     def hint_bar(self) -> str:
         b = self.input.bindings

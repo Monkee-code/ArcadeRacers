@@ -145,6 +145,31 @@ A version that isn't installed says so on the details line. If the launcher can 
 
 reModel has no wheel force feedback yet (pad rumble only), so Supermodel stays the default for the Model 2 games.
 
+## Multiplayer
+
+![The Multiplayer tab](docs/screenshot-multiplayer.png)
+
+Cards show **ONLINE** (over the internet) and **LOCAL** (on one screen, or linked over a LAN) tags: filled when
+the version that starts has it, outlined when only another version does (Menu > Version switches). The details
+line says how, and the **Multiplayer** tab lists every game with it in some version. Each version's
+`multiplayer` in `launcher.json` comes from its project's own documentation; TeknoParrot games are read from
+TeknoParrot's profiles (TeknoParrot Online), so new ones need no entry.
+
+| Game | Online | Local |
+|---|---|---|
+| Sega Rally Championship | wanszai port, up to 8 | wanszai port: 2-player split screen, LAN; reModel: split screen, LAN |
+| Daytona USA, STCC, Indy 500, Over Rev | | reModel: 2-player split screen version, LAN link; Daytona recomp: LAN link (experimental) |
+| Daytona USA 2, Scud Race | wanszai ports | wanszai ports: LAN link |
+| Rave Racer, Ridge Racer 2 | Ridge Racer Collection, namco22 (Rave Racer), up to 8 | |
+| Virtua Racing | wanszai port, up to 8 (experimental) | system link over LAN |
+| OutRun 2006 | community server | LAN |
+| Mario Kart Arcade GP 2 | | OpenGP: linked cabinets over LAN, up to 4 |
+| Maximum Tune 3DX+ | Super3DX+ versus | Super3DX+ LAN versus |
+| Initial D Arcade Stage 3 | Reimagined: battles | |
+| Initial D 6 AA, Sega Rally 3, Maximum Tune 6RR | TeknoParrot Online | |
+
+Not marked: MidV Recomp's link play (its network part isn't done yet), and linking two Supermodel copies.
+
 ## Mods
 
 A port can have optional add-ons, each a folder of its own: Initial D 3 Reimagined's extra courses in `Mods\Maps`.
