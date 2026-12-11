@@ -106,6 +106,9 @@ class Game:
     default: str | None = None  # the version used until you pick one (an id from versions); the entry itself if unset
     spring: int | None = None  # centring spring in percent, where the game has no force feedback (Menu changes it)
     multiplayer: dict | None = None  # {"online": "how", "local": "how"}: what this version offers, as its project says
+    # The files a port needs, as its project lists them: [{"file": "roms/x.zip", "what": "...", "optional": true}];
+    # paths from the exe's folder, "a|b" when either will do; "check": false for ones its own setup asks for
+    roms: list | None = None
 
     @classmethod
     def from_dict(cls, d: dict) -> "Game":
@@ -120,6 +123,10 @@ class LaunchPlan:
     problem: str | None
     url: str | None
     fixups: list = field(default_factory=list)  # (kind, file, games folder) to update before starting
+    missing: list = field(default_factory=list)  # [(file name, what it is)] the game needs and doesn't have
+    folder: str = ""  # where those go
+    optional: list = field(default_factory=list)  # [(file name, what it adds)] it could use and doesn't have
+    needs: list = field(default_factory=list)  # [what] for files the port's own setup asks for
 
     @property
     def ready(self) -> bool:
@@ -253,7 +260,7 @@ def with_build(game: Game, emu_id: str | None) -> Game:
 
 MAIN = "main"
 _PORT_RESETS = dict(emulator=None, rom=None, args=None, extra_args=None, cwd=None, note="", url=None, source=None,
-                    ffb=None, builds=None)
+                    ffb=None, builds=None, roms=None)
 
 MAME_SPRING = 0.6  # the FFB MAME build's spring for a game it has no motor signal for, before -ffb_gain
 SPRING_STEP = 10
@@ -318,12 +325,47 @@ def game_versions(game: Game, emulators: dict) -> list:
         out.append((alt, emulators[alt].get("short", alt), with_build(game, alt)))
     known = {f.name for f in fields(Game)} - {"id", "title", "system", "versions"}
     for v in game.versions or []:
-        base = replace(game, versions=None, multiplayer=None)  # each version says its own
+        base = replace(game, versions=None, multiplayer=None, roms=None)  # each version says its own
         if "exe" in v and "emulator" not in v:  # a port: nothing of the emulator's carries over
             base = replace(base, **_PORT_RESETS)
         over = {k: val for k, val in v.items() if k in known}
         out.append((v["id"], v.get("label", v["id"]), replace(base, **over)))
     return out
+
+
+def show_path(p: Path) -> str:
+    """A folder as people should see it: from the launcher's folder when it's inside it."""
+    try:
+        return str(p.relative_to(APP_DIR)).replace("\\", "/")
+    except ValueError:
+        return str(p)
+
+
+def check_roms(game: Game, exe_dir: Path) -> tuple:
+    """(missing, folder, optional, needs) from game.roms: see Game.roms."""
+    missing, optional, needs, folders = [], [], [], []
+    for r in game.roms or []:
+        what = r.get("what", "")
+        if not r.get("file") or r.get("check") is False:
+            needs.append(what)
+            continue
+        choices = [resolve_path(f, exe_dir) for f in str(r["file"]).split("|")]
+        if any(c.is_file() for c in choices):
+            continue
+        name = " or ".join(c.name for c in choices)
+        if r.get("optional"):
+            optional.append((name, what))
+        else:
+            missing.append((name, what))
+            folders.append(choices[0].parent)
+    folder = show_path(folders[0]) if folders and all(f == folders[0] for f in folders) else ""
+    return missing, folder, optional, needs
+
+
+def missing_text(plan: LaunchPlan) -> str:
+    names = ", ".join(n for n, _ in plan.missing)
+    return f"Missing {names}" + (f": put {'it' if len(plan.missing) == 1 else 'them'} in {plan.folder}"
+                                 if plan.folder else "")
 
 
 def plan_launch(game: Game, emulators: dict) -> LaunchPlan:
@@ -339,8 +381,15 @@ def plan_launch(game: Game, emulators: dict) -> LaunchPlan:
     exe_path = resolve_path(exe, APP_DIR)
     label = emu.get("name", "Game")
     if not exe_path.is_file():
-        return LaunchPlan(None, None, f"{label} not found: {exe_path}", game.url)
+        plan = LaunchPlan(None, None, f"{label} not found: {exe_path}", game.url)
+        plan.needs = [r.get("what", r.get("file", "")) for r in game.roms or [] if not r.get("optional")]
+        return plan
     exe_dir = exe_path.parent
+    missing, folder, optional, needs = check_roms(game, exe_dir)
+    if missing:
+        plan = LaunchPlan(None, None, "", game.url, missing=missing, folder=folder, optional=optional, needs=needs)
+        plan.problem = missing_text(plan)
+        return plan
     # romdir may be one folder or a list; the game's ROM is looked for in each, in order.
     dirs = emu.get("romdir", "roms")
     romdirs = [resolve_path(d, exe_dir) for d in (dirs if isinstance(dirs, list) else [dirs])] or [exe_dir]
@@ -350,7 +399,10 @@ def plan_launch(game: Game, emulators: dict) -> LaunchPlan:
     rom_file = romdir / (rom + ext) if rom else romdir
     if emu.get("check_rom") and rom and not rom_file.is_file():
         where = romdirs[0] if len(romdirs) == 1 else "any of " + "; ".join(map(str, romdirs))
-        return LaunchPlan(None, None, f"ROM not found: {rom + ext} in {where}", game.url)
+        plan = LaunchPlan(None, None, f"ROM not found: {rom + ext} in {where}", game.url,
+                          missing=[(rom + ext, f"{game.title} ({label}'s ROM set)")], folder=show_path(romdirs[0]))
+        plan.problem = missing_text(plan)
+        return plan
     values = dict(rom=rom, rom_file=str(rom_file), romdir=str(romdir), romdirs=";".join(map(str, romdirs)),
                   exe_dir=str(exe_dir), launcher_dir=str(APP_DIR))
     try:
@@ -368,7 +420,7 @@ def plan_launch(game: Game, emulators: dict) -> LaunchPlan:
         games_dir = resolve_path(games_dir, APP_DIR)
         fixups = [("profile", exe_dir / "UserProfiles" / rom, games_dir),
                   ("settings", exe_dir / "ParrotData.xml", games_dir)]
-    return LaunchPlan([str(exe_path), *args], cwd, None, game.url, fixups)
+    return LaunchPlan([str(exe_path), *args], cwd, None, game.url, fixups, optional=optional, needs=needs)
 
 
 def kill_tree(proc: subprocess.Popen) -> None:
@@ -986,6 +1038,21 @@ class App:
             return [g for g in self.config.games if self.multiplayer_anywhere(g)]
         return list(self.config.games) if t == "all" else [g for g in self.config.games if g.system == t]
 
+    def rom_lines(self, plan: LaunchPlan | None, start: str) -> list:
+        """What the ROM files the details show under the status: what each missing one is, the optional ones that
+        aren't there, and for a port that isn't set up, what its own setup will ask for."""
+        if not plan:
+            return []
+        out = []
+        if plan.missing:
+            said = [f"{n}: {w}" for n, w in plan.missing if w]
+            out.append(((" · ".join(said) + " · " if said else "") + f"{start}: the project page", AMBER))
+        if plan.optional:
+            out.append(("Optional, not there: " + " · ".join(f"{n} ({w})" if w else n for n, w in plan.optional), DIM))
+        if plan.needs and not plan.ready and not plan.missing:
+            out.append(("It needs " + "; ".join(plan.needs), AMBER))
+        return out
+
     def multiplayer(self, g: Game) -> dict:
         """What the version you'll start offers."""
         return multiplayer_of(self.effective(g), self.config.emulators)
@@ -1178,7 +1245,8 @@ class App:
         if not plan.ready:
             if plan.url:
                 webbrowser.open(plan.url)
-                self.toast(f"Opened {game.title}'s project page in your browser")
+                self.toast(f"{plan.problem} (its project page is open in your browser)" if plan.missing
+                           else f"Opened {game.title}'s project page in your browser")
             else:
                 self.toast(plan.problem or "Can't start this game")
             return
@@ -1951,32 +2019,37 @@ class App:
         elif plan and src and not src.only_if_installed and not updater.is_installed(src, APP_DIR):
             menu = describe(self.input.bindings["back"][0])
             status, c = f"Not installed: Menu ({menu}) > Install {src.name}", AMBER
+        elif plan and plan.missing:
+            status, c = plan.problem, RED
         elif plan and plan.url:
             status, c = f"Not installed yet: press {start} to open its project page", AMBER
         else:
             status, c = (plan.problem if plan else "?"), RED
         self.screen.blit(text(wrap(status, 19, W - 2 * x0)[0], 19, c), (x0, y))
         y += 26
+        # The lines under the status share what room is left; when they don't all fit, the least needed go.
+        lines = [(0 if c != DIM else 3, line, c) for line, c in self.rom_lines(plan, start)]  # (rank, text, colour)
         mp = multiplayer_of(g, self.config.emulators)
         if mp:
             words = " · ".join(f"{t.capitalize()}: {mp[t]}" for t in multiplayer_tags(mp))
-            self.screen.blit(text(wrap("Multiplayer · " + words, 17, W - 2 * x0)[0], 17, BLUE), (x0, y))
-            y += 24
+            lines.append((4, "Multiplayer · " + words, BLUE))
         elif elsewhere:
             names = ", ".join(label for label, _ in elsewhere)
-            self.screen.blit(text(wrap(f"Multiplayer in {names} (Menu > Version)", 17, W - 2 * x0)[0], 17, DIM), (x0, y))
-            y += 24
+            lines.append((4, f"Multiplayer in {names} (Menu > Version)", DIM))
         if g.note:
-            self.screen.blit(text(wrap(g.note, 17, W - 2 * x0)[0], 17, FAINT), (x0, y))
-            y += 24
+            lines.append((5, g.note, FAINT))
         short = self.config.emulators.get(g.emulator, {}).get("caution_short") if g.emulator else None
         if short:
-            self.screen.blit(text(wrap(short, 17, W - 2 * x0)[0], 17, AMBER), (x0, y))
-            y += 24
+            lines.append((2, short, AMBER))
         if src and src.id in self.available:
             r = self.available[src.id]
-            self.screen.blit(text(f"Update available: {r.old_tag or '?'} > {r.new_tag}. Menu > Update {src.name}",
-                                  17, AMBER), (x0, y))
+            lines.append((1, f"Update available: {r.old_tag or '?'} > {r.new_tag}. Menu > Update {src.name}", AMBER))
+        room = max(0, (H - 46 - y) // 24)
+        keep = sorted(range(len(lines)), key=lambda i: (lines[i][0], i))[:room]
+        for i in sorted(keep):
+            _, line, c = lines[i]
+            self.screen.blit(text(wrap(line, 17, W - 2 * x0)[0], 17, c), (x0, y))
+            y += 24
 
     def draw_status_dot(self, game: Game, rect: pygame.Rect, r: int):
         plan = self.plans.get(game.id)
@@ -2167,7 +2240,7 @@ def print_list():
     cfg = load_config()
     for g in cfg.games:
         p = plan_launch(g, cfg.emulators)
-        state = "READY" if p.ready else ("LINK " if p.url else "MISSING")
+        state = "READY" if p.ready else ("LINK " if p.url and not p.missing else "MISSING")
         detail = subprocess.list2cmdline(p.cmd) if p.ready else p.problem
         print(f"{state:8} {g.system:12} {g.title:40} {detail}")
         for vid, label, alt in game_versions(g, cfg.emulators)[1:]:  # what the Menu can switch it to

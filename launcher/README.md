@@ -148,6 +148,29 @@ A version that isn't installed says so on the details line. If the launcher can 
 
 reModel has no wheel force feedback yet (pad rumble only), so Supermodel stays the default for the Model 2 games.
 
+### ROM files each port needs
+
+The ports don't use the emulators' ROM folders: each wants its own files in its own folder. Each version's
+`roms` in `launcher.json` lists them as its project's page does, with paths from the port's exe (`"a|b"` when
+either will do, `"optional": true` for ones that only add something). When one is missing, the details say which
+file, what it is and where it goes (for example *Missing namcoc74.zip: put it in PC/namco22-decompile/roms*), and
+Start opens the project page. Optional ones that aren't there get a quiet line (*daytona2.zip (adds a track)*).
+Ports that take your files in their own setup (Sega Rally 2, Super3DX+, OpenGP, ProjectR, OutRun 2006) say what
+it will ask for when they aren't installed yet.
+
+| Port | Files |
+|---|---|
+| Sega Rally (wanszai) | `srallyc.zip` beside the exe |
+| Daytona USA 2 (wanszai) | `dayto2pe.zip`; optional `daytona2.zip`, `scud.zip` (a track each) |
+| Scud Race (wanszai) | `scud.zip`; optional `dayto2pe.zip` (the Hornet) |
+| Virtua Racing (wanszai) | `roms/vr.zip` |
+| Ridge Racer Collection | `roms/`: `ridgerac`, `ridgeracb`, `ridgera2`, `raverace`, `namcoc71`, `namcoc74` (.zip) |
+| namco22-decompile | `roms/`: the game's zip, plus `namcoc74.zip` for Ace Driver, Rave Racer and Ridge Racer 2; Dirt Dash also `dirtdasha.zip` |
+| Daytona USA recomp | `roms/daytona.zip` in its project folder |
+| Emergency Call Ambulance | `ROMs/eca.zip` |
+| Cruis'n USA (MidV) | `crusnusa.zip` beside the exe |
+| Initial D 3 Reimagined | `rom/`: the disc (`gds-0032c.chd` or `gds-0033.chd`) and its key (`initdv3j.zip` / `317-0379-jpn.pic`, or `initdv3e.zip` / `317-0384-com.pic`) |
+
 ## Multiplayer
 
 Cards show **ONLINE** (over the internet) and **LOCAL** (on one screen, or linked over a LAN) tags: filled when

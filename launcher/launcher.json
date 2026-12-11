@@ -189,7 +189,13 @@
           "source": "daytona-recomp",
           "multiplayer": {
             "local": "LAN link (1994 set, experimental)"
-          }
+          },
+          "roms": [
+            {
+              "file": "../../roms/daytona.zip",
+              "what": "Daytona USA, Revision A 1994 (MAME set)"
+            }
+          ]
         },
         {
           "id": "remodel",
@@ -257,7 +263,13 @@
           "multiplayer": {
             "online": "up to 8, cross-platform",
             "local": "2-player split screen, LAN link"
-          }
+          },
+          "roms": [
+            {
+              "file": "srallyc.zip",
+              "what": "Sega Rally Championship (MAME split set)"
+            }
+          ]
         },
         {
           "id": "recomp",
@@ -266,7 +278,13 @@
           "args": [],
           "ffb": "port-wip",
           "url": "https://github.com/LaurentGarcia/sega-rally-recomp",
-          "note": ""
+          "note": "",
+          "roms": [
+            {
+              "what": "your Revision B srallyc.zip, which you choose in its player",
+              "check": false
+            }
+          ]
         },
         {
           "id": "remodel",
@@ -461,7 +479,23 @@
           "multiplayer": {
             "online": "regional servers",
             "local": "LAN link"
-          }
+          },
+          "roms": [
+            {
+              "file": "dayto2pe.zip",
+              "what": "Daytona USA 2: Power Edition (MAME split set)"
+            },
+            {
+              "file": "daytona2.zip",
+              "what": "adds a track",
+              "optional": true
+            },
+            {
+              "file": "scud.zip",
+              "what": "adds a track",
+              "optional": true
+            }
+          ]
         }
       ]
     },
@@ -491,7 +525,13 @@
           "ffb": "port",
           "url": "https://github.com/snicolast/SegaRally2Native",
           "note": "Built from source by NicoLauncher, which installs and updates it. Force feedback: ARCADE, ENHANCED or ENHANCED PLUS in its own menu.",
-          "source": "segarally2-native"
+          "source": "segarally2-native",
+          "roms": [
+            {
+              "what": "your srally2.zip, which NicoLauncher asks for when it installs Sega Rally 2",
+              "check": false
+            }
+          ]
         }
       ]
     },
@@ -525,7 +565,18 @@
           "multiplayer": {
             "online": "EU server",
             "local": "LAN link"
-          }
+          },
+          "roms": [
+            {
+              "file": "scud.zip",
+              "what": "Scud Race Twin/DX (MAME split set)"
+            },
+            {
+              "file": "dayto2pe.zip",
+              "what": "unlocks the Hornet",
+              "optional": true
+            }
+          ]
         }
       ]
     },
@@ -568,7 +619,13 @@
           "ffb": "native",
           "url": "https://github.com/thefixinhixon/emergency-call-ambulance-recomp",
           "note": "Built on Supermodel (the prebuilt one runs the game on its interpreter). Settings: run eca.exe on its own for its launcher.",
-          "source": "eca-recomp"
+          "source": "eca-recomp",
+          "roms": [
+            {
+              "file": "ROMs/eca.zip",
+              "what": "Emergency Call Ambulance (MAME set)"
+            }
+          ]
         }
       ]
     },
@@ -658,7 +715,17 @@
           "ffb": "port",
           "url": "https://github.com/spacestate1/namco22-decompile",
           "note": "Decompiled. Wheel force feedback (Esc > Controls: strength and direction).",
-          "source": "namco22"
+          "source": "namco22",
+          "roms": [
+            {
+              "file": "roms/acedrive.zip",
+              "what": "Ace Driver (MAME set)"
+            },
+            {
+              "file": "roms/namcoc74.zip",
+              "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
+            }
+          ]
         }
       ]
     },
@@ -697,7 +764,13 @@
           "ffb": "port",
           "url": "https://github.com/Endprodukt/midv-recomp",
           "note": "Recompiled from the ROM. Force feedback: Vanilla (the arcade's own force) or Modern; P opens its options in game.",
-          "source": "midv-recomp"
+          "source": "midv-recomp",
+          "roms": [
+            {
+              "file": "crusnusa.zip",
+              "what": "Cruis'n USA (MAME set)"
+            }
+          ]
         }
       ]
     },
@@ -771,7 +844,33 @@
           "ffb": "port",
           "url": "https://github.com/wanszai/Ridge-Racer-Collection",
           "note": "Ridge Racer, Ridge Racer 2 and Rave Racer in one port: pick the game in its menu.",
-          "source": "rrc-port"
+          "source": "rrc-port",
+          "roms": [
+            {
+              "file": "roms/ridgerac.zip",
+              "what": "Ridge Racer (MAME set)"
+            },
+            {
+              "file": "roms/ridgeracb.zip",
+              "what": "Ridge Racer, the clone set ridgeracb"
+            },
+            {
+              "file": "roms/ridgera2.zip",
+              "what": "Ridge Racer 2 (MAME set)"
+            },
+            {
+              "file": "roms/raverace.zip",
+              "what": "Rave Racer (MAME set)"
+            },
+            {
+              "file": "roms/namcoc71.zip",
+              "what": "the Namco C71 chip's program (MAME's namcoc71 set)"
+            },
+            {
+              "file": "roms/namcoc74.zip",
+              "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
+            }
+          ]
         }
       ],
       "libretro": [
@@ -799,7 +898,33 @@
           "source": "rrc-port",
           "multiplayer": {
             "online": "up to 8"
-          }
+          },
+          "roms": [
+            {
+              "file": "roms/ridgerac.zip",
+              "what": "Ridge Racer (MAME set)"
+            },
+            {
+              "file": "roms/ridgeracb.zip",
+              "what": "Ridge Racer, the clone set ridgeracb"
+            },
+            {
+              "file": "roms/ridgera2.zip",
+              "what": "Ridge Racer 2 (MAME set)"
+            },
+            {
+              "file": "roms/raverace.zip",
+              "what": "Rave Racer (MAME set)"
+            },
+            {
+              "file": "roms/namcoc71.zip",
+              "what": "the Namco C71 chip's program (MAME's namcoc71 set)"
+            },
+            {
+              "file": "roms/namcoc74.zip",
+              "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
+            }
+          ]
         },
         {
           "id": "namco22",
@@ -814,7 +939,17 @@
           "source": "namco22",
           "multiplayer": {
             "online": "up to 8"
-          }
+          },
+          "roms": [
+            {
+              "file": "roms/raverace.zip",
+              "what": "Rave Racer (MAME set)"
+            },
+            {
+              "file": "roms/namcoc74.zip",
+              "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
+            }
+          ]
         }
       ],
       "libretro": [
@@ -853,6 +988,16 @@
           "source": null,
           "note": "A centring spring only."
         }
+      ],
+      "roms": [
+        {
+          "file": "roms/dirtdash.zip",
+          "what": "Dirt Dash (MAME set)"
+        },
+        {
+          "file": "roms/dirtdasha.zip",
+          "what": "the DT2 Ver.A files, from MAME's dirtdasha clone set"
+        }
       ]
     },
     {
@@ -876,7 +1021,13 @@
           "source": "opengp",
           "multiplayer": {
             "local": "linked cabinets over LAN, up to 4"
-          }
+          },
+          "roms": [
+            {
+              "what": "your Mario Kart Arcade GP 2 disc image (.iso, GGPE02), added in OpenGP",
+              "check": false
+            }
+          ]
         }
       ],
       "default": "opengp"
@@ -913,7 +1064,13 @@
           "multiplayer": {
             "online": "versus (rollback netcode)",
             "local": "LAN versus"
-          }
+          },
+          "roms": [
+            {
+              "what": "your own copy of Maximum Tune 3DX+, which its setup.bat builds from",
+              "check": false
+            }
+          ]
         }
       ]
     },
@@ -1018,7 +1175,13 @@
       "multiplayer": {
         "online": "up to 8 (experimental)",
         "local": "system link over LAN"
-      }
+      },
+      "roms": [
+        {
+          "file": "roms/vr.zip",
+          "what": "Virtua Racing (MAME set)"
+        }
+      ]
     },
     {
       "id": "ridgera2",
@@ -1046,7 +1209,17 @@
           "ffb": "none",
           "url": "https://github.com/spacestate1/namco22-decompile",
           "note": "Decompiled; widescreen. Force feedback is not done yet in this port.",
-          "source": "namco22"
+          "source": "namco22",
+          "roms": [
+            {
+              "file": "roms/ridgera2.zip",
+              "what": "Ridge Racer 2 (MAME set)"
+            },
+            {
+              "file": "roms/namcoc74.zip",
+              "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
+            }
+          ]
         },
         {
           "id": "mame",
@@ -1063,7 +1236,33 @@
       ],
       "multiplayer": {
         "online": "up to 8"
-      }
+      },
+      "roms": [
+        {
+          "file": "roms/ridgerac.zip",
+          "what": "Ridge Racer (MAME set)"
+        },
+        {
+          "file": "roms/ridgeracb.zip",
+          "what": "Ridge Racer, the clone set ridgeracb"
+        },
+        {
+          "file": "roms/ridgera2.zip",
+          "what": "Ridge Racer 2 (MAME set)"
+        },
+        {
+          "file": "roms/raverace.zip",
+          "what": "Rave Racer (MAME set)"
+        },
+        {
+          "file": "roms/namcoc71.zip",
+          "what": "the Namco C71 chip's program (MAME's namcoc71 set)"
+        },
+        {
+          "file": "roms/namcoc74.zip",
+          "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
+        }
+      ]
     },
     {
       "id": "motoxgo",
@@ -1078,7 +1277,13 @@
       "version_label": "namco22-decompile (spacestate1)",
       "source": "namco22",
       "url": "https://github.com/spacestate1/namco22-decompile",
-      "note": "Decompiled (MAME can't play it). A wheel works; a force feedback wheel gets the handlebar motor (Esc > Controls)."
+      "note": "Decompiled (MAME can't play it). A wheel works; a force feedback wheel gets the handlebar motor (Esc > Controls).",
+      "roms": [
+        {
+          "file": "roms/motoxgo.zip",
+          "what": "Motocross Go! (MAME set)"
+        }
+      ]
     },
     {
       "id": "or2006",
@@ -1109,13 +1314,25 @@
           "multiplayer": {
             "online": "community server",
             "local": "LAN"
-          }
+          },
+          "roms": [
+            {
+              "what": "an installed PC copy of OutRun 2006: Coast 2 Coast, with Multi Input unpacked into its folder",
+              "check": false
+            }
+          ]
         }
       ],
       "multiplayer": {
         "online": "community server",
         "local": "LAN"
-      }
+      },
+      "roms": [
+        {
+          "what": "an installed PC copy of OutRun 2006: Coast 2 Coast, chosen with Browse in its launcher",
+          "check": false
+        }
+      ]
     },
     {
       "id": "ct3",
@@ -1147,7 +1364,17 @@
       ],
       "multiplayer": {
         "online": "battles"
-      }
+      },
+      "roms": [
+        {
+          "file": "rom/gds-0032c.chd|rom/gds-0033.chd|rom/gds-0033.cue",
+          "what": "the disc: Japanese Rev C (GDS-0032C) or English (GDS-0033)"
+        },
+        {
+          "file": "rom/initdv3j.zip|rom/317-0379-jpn.pic|rom/initdv3e.zip|rom/317-0384-com.pic",
+          "what": "its key: initdv3j.zip or 317-0379-jpn.pic for the Japanese disc, initdv3e.zip or 317-0384-com.pic for the English one"
+        }
+      ]
     },
     {
       "id": "rush",
@@ -1165,7 +1392,13 @@
         "MAME/San Francisco Rush"
       ],
       "source": "projectr",
-      "version_label": "ProjectR (T3hD0gg)"
+      "version_label": "ProjectR (T3hD0gg)",
+      "roms": [
+        {
+          "what": "the sfrushrk hard drive (CHD or dump) and audio.u62, .u61, .u53, .u49 (or a zip of them), given in ProjectR's own setup",
+          "check": false
+        }
+      ]
     },
     {
       "id": "rush2049",
@@ -1183,7 +1416,13 @@
         "MAME/San Francisco Rush 2049"
       ],
       "source": "projectr",
-      "version_label": "ProjectR (T3hD0gg)"
+      "version_label": "ProjectR (T3hD0gg)",
+      "roms": [
+        {
+          "what": "the sf2049se, sf2049te or sf2049tea hard drive (CHD or dump), given in ProjectR's own setup",
+          "check": false
+        }
+      ]
     }
   ],
   "_updates_help": "Checked at each start (settings.check_updates). 'mode': 'auto' installs a new GitHub release by itself (the emulators); 'ask' only tells you, and the Menu has Update / Install buttons (the ports). A release is laid over 'dir': files matching 'keep' are never overwritten once there ('merge_ini' ones get new settings added, yours kept), 'skip' ones are not copied, replaced files go to Updates/backup first, and 'needs' copies your ROMs in after a fresh install. 'exe' tells it is installed (and dates a copy found with no record). 'kind': 'nicolauncher' (Sega Rally 2 Native: its installed commit vs GitHub; NicoLauncher does the install) or 'git' (the Daytona recomp: git pull and its setup.ps1, in a window of its own). 'only_if_installed': installed by hand, never from the Menu. The release each one is on is in updates.json.",

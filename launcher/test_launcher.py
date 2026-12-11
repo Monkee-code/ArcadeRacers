@@ -360,7 +360,9 @@ class PlanTests(unittest.TestCase):
 
     def test_missing_rom_and_missing_exe(self):
         g = wl.Game(id="eca", title="ECA", system="model3", emulator="supermodel", rom="eca")
-        self.assertIn("ROM not found", wl.plan_launch(g, self.emus).problem)
+        plan = wl.plan_launch(g, self.emus)
+        self.assertIn("Missing eca.zip: put it in", plan.problem)
+        self.assertEqual([n for n, _ in plan.missing], ["eca.zip"])
         self.emus["supermodel"]["exe"] = str(self.tmp / "nope.exe")
         self.assertIn("Supermodel not found", wl.plan_launch(g, self.emus).problem)
 
@@ -765,6 +767,53 @@ class MultiplayerTests(unittest.TestCase):
             mine = replace(b, multiplayer={"local": "LAN"})
             self.assertEqual(wl.multiplayer_of(mine, emus), {"local": "LAN"})  # what launcher.json says comes first
 
+
+
+class PortRomTests(unittest.TestCase):
+    """A port's own ROM files, as its project lists them."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        (self.root / "Port" / "roms").mkdir(parents=True)
+        (self.root / "Port" / "game.exe").write_bytes(b"")
+        self.patch = mock.patch.object(wl, "APP_DIR", self.root)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+
+    def game(self, roms):
+        return wl.Game(id="g", title="G", system="pc", exe="Port/game.exe", url="https://example.org", roms=roms)
+
+    def test_names_what_is_missing_and_where_it_goes(self):
+        (self.root / "Port" / "roms" / "raverace.zip").write_bytes(b"")
+        plan = wl.plan_launch(self.game([{"file": "roms/raverace.zip", "what": "Rave Racer"},
+                                         {"file": "roms/namcoc74.zip", "what": "the C74 program"},
+                                         {"file": "roms/extra.zip", "what": "adds a track", "optional": True}]),
+                              {})
+        self.assertFalse(plan.ready)
+        self.assertEqual(plan.missing, [("namcoc74.zip", "the C74 program")])
+        self.assertEqual(plan.problem, "Missing namcoc74.zip: put it in Port/roms")
+        self.assertEqual(plan.optional, [("extra.zip", "adds a track")])
+
+    def test_either_file_will_do_and_optional_ones_do_not_stop_it(self):
+        (self.root / "Port" / "roms" / "b.chd").write_bytes(b"")
+        plan = wl.plan_launch(self.game([{"file": "roms/a.chd|roms/b.chd", "what": "the disc"},
+                                         {"file": "roms/extra.zip", "what": "adds a track", "optional": True},
+                                         {"what": "asked for by its own setup", "check": False}]), {})
+        self.assertTrue(plan.ready)
+        self.assertEqual(plan.optional, [("extra.zip", "adds a track")])
+        both = wl.plan_launch(self.game([{"file": "roms/x.chd|roms/y.chd", "what": "the disc"}]), {})
+        self.assertEqual(both.missing, [("x.chd or y.chd", "the disc")])
+
+    def test_a_port_not_installed_says_what_it_will_need(self):
+        g = replace(self.game([{"what": "your srally2.zip", "check": False}]), exe="Port/missing.exe")
+        self.assertEqual(wl.plan_launch(g, {}).needs, ["your srally2.zip"])
+
+    def test_versions_do_not_inherit_the_main_entrys_files(self):
+        cfg = wl.load_config(wl.CONFIG_PATH if hasattr(wl, "CONFIG_PATH") else Path("launcher.json"))
+        g = next(g for g in cfg.games if g.id == "dirtdash")
+        by_id = {vid: e.roms for vid, _, e in wl.game_versions(g, cfg.emulators)}
+        self.assertTrue(by_id["main"])
+        self.assertFalse(by_id["mame"])
 
 class FakeProc:
     def __init__(self):
