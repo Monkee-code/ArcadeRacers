@@ -1305,8 +1305,9 @@ class App:
             if msgs:
                 self.toast(" · ".join(msgs))
         if self.state == "capture":
+            actions = self.input.poll(dt) + self.key_actions
             self.key_actions = []
-            self.update_capture(dt)
+            self.update_capture(dt, actions)
             return
 
         if self.state == "running":
@@ -1588,6 +1589,13 @@ class App:
                 missing.append(g)
         self.start_capture(missing)
 
+    # Capture title screens: each game starts, waits for its title screen, has its window's picture taken and is
+    # closed. Between games the launcher comes back for a few seconds. Esc (whichever window is in front), the Menu
+    # button or the quit combo stops the whole run. Taking the picture and closing a game never hold up the
+    # launcher: a game that stops answering is closed after a time limit and the run goes on.
+    CAPTURE_GRAB_LIMIT = 20.0  # seconds a window may take to give its picture
+    CAPTURE_CLOSE_LIMIT = 10.0  # seconds a game may take to close
+
     def start_capture(self, games: list):
         if self.headless or os.name != "nt" or self.busy():
             return
@@ -1595,66 +1603,117 @@ class App:
         if not ready:
             self.toast("Nothing to capture: none of these games is ready to start")
             return
-        self.capture = {"queue": ready, "proc": None, "game": None, "t": 0.0, "wait": 0.0, "tries": 0,
-                        "held": 0.0, "made": 0, "tried": 0, "total": len(ready)}
+        self.capture = {"queue": ready, "proc": None, "game": None, "phase": "gap", "t": 0.0, "wait": 0.0,
+                        "tries": 0, "held": 0.0, "made": 0, "tried": 0, "total": len(ready), "stopped": False,
+                        "gap": self.capture_gap(), "grab": None, "grab_t": 0.0, "esc": artwork.key_down(0x1B)}
+        self.input.resync()
         self.state = "capture"
 
-    def update_capture(self, dt: float):
+    def capture_gap(self) -> float:
+        return float(self.config.settings.get("capture_gap_seconds", 3))
+
+    def capture_stop_wanted(self, c: dict, actions: list, dt: float) -> bool:
+        esc = artwork.key_down(0x1B)  # VK_ESCAPE
+        pressed, c["esc"] = esc and not c["esc"], esc
+        c["held"] = c["held"] + dt if self.input.combo_down() else 0.0
+        return (pressed or "back" in actions
+                or c["held"] >= float(self.config.settings.get("exit_hold_seconds", 1.5)))
+
+    def stop_capture(self):
         c = self.capture
-        if c["proc"] is None:
-            if not c["queue"]:
+        if not c or c["stopped"]:
+            return
+        c["stopped"] = True
+        c["queue"].clear()
+        log(f"capture: stopped after {c['tried']} of {c['total']}")
+        self.set_window_visible(True)
+        if c["proc"] is not None and c["phase"] != "closing":
+            self.close_capture_game()
+
+    def close_capture_game(self):
+        c = self.capture
+        try:
+            artwork.kill_tree_async(c["proc"].pid)
+        except OSError as e:
+            log(f"capture {c['game'].id}: couldn't close it: {e}")
+        c.update(phase="closing", t=0.0)
+
+    def update_capture(self, dt: float, actions: list = ()):
+        c = self.capture
+        if not c["stopped"] and self.capture_stop_wanted(c, list(actions), dt):
+            self.stop_capture()
+        phase = c["phase"]
+        if phase == "closing":
+            c["t"] += dt
+            if c["proc"].poll() is None and c["t"] < self.CAPTURE_CLOSE_LIMIT:
+                return
+            if c["proc"].poll() is None:
+                log(f"capture {c['game'].id}: still running {self.CAPTURE_CLOSE_LIMIT:.0f} s after closing it")
+            c.update(proc=None, phase="gap", gap=self.capture_gap())
+            self.set_window_visible(True)
+            return
+        if phase == "gap":
+            if c["stopped"] or not c["queue"]:
                 self.finish_capture()
+                return
+            c["gap"] -= dt
+            if c["gap"] > 0:
                 return
             g = c["queue"].pop(0)
             plan = plan_launch(self.effective(g), self.config.emulators)
             try:
                 prepare_launch(plan)
-                c["proc"] = subprocess.Popen(plan.cmd, cwd=str(plan.cwd))
+                proc = subprocess.Popen(plan.cmd, cwd=str(plan.cwd))
             except (OSError, ValueError) as e:
                 log(f"capture {g.id}: couldn't start: {e}")
                 return
-            c.update(game=g, t=0.0, tries=0, held=0.0,
+            c.update(proc=proc, game=g, phase="game", t=0.0, tries=0,
                      wait=float(g.capture_after or self.config.settings.get("capture_seconds", 30)))
             c["tried"] += 1
             self.set_window_visible(False)
             return
         c["t"] += dt
-        c["held"] = c["held"] + dt if self.input.combo_down() else 0.0
-        if c["held"] >= float(self.config.settings.get("exit_hold_seconds", 1.5)):
-            c["queue"].clear()
-            self.end_capture_game()
+        if phase == "grab":
+            th, box = c["grab"]
+            if th.is_alive():
+                if c["t"] - c["grab_t"] > self.CAPTURE_GRAB_LIMIT:
+                    log(f"capture {c['game'].id}: its window isn't answering; closed it")
+                    self.close_capture_game()
+                return
+            shot = box.get("shot")
+            if "error" in box:
+                log(f"capture {c['game'].id}: {box['error']!r}")
+            if shot and not artwork.mostly_black(shot[2]):
+                self.save_capture(c["game"], shot)
+                c["made"] += 1
+            elif c["tries"] < 2:  # not up yet, or black: give it a little longer
+                c["tries"] += 1
+                c["wait"] = c["t"] + 8
+                c["phase"] = "game"
+                return
+            else:
+                log(f"capture {c['game'].id}: no picture (no window, or only black)")
+            self.close_capture_game()
             return
         if c["proc"].poll() is not None:
             log(f"capture {c['game'].id}: the game closed by itself")
-            c["proc"] = None
+            c.update(proc=None, phase="gap", gap=self.capture_gap())
+            self.set_window_visible(True)
             return
         if c["t"] < c["wait"]:
             return
-        try:
-            shot = artwork.capture_process(c["proc"].pid)
-        except (OSError, AttributeError, ValueError) as e:
-            log(f"capture {c['game'].id}: {e!r}")
-            shot = None
-        if shot and not artwork.mostly_black(shot[2]):
-            self.save_capture(c["game"], shot)
-            c["made"] += 1
-        elif c["tries"] < 2:  # not up yet, or black: give it a little longer
-            c["tries"] += 1
-            c["wait"] += 8
-            return
-        else:
-            log(f"capture {c['game'].id}: no picture (no window, or only black)")
-        self.end_capture_game()
+        box: dict = {}
+        pid = c["proc"].pid
 
-    def end_capture_game(self):
-        c = self.capture
-        if c and c["proc"] is not None:
-            artwork.kill_tree(c["proc"].pid)
+        def grab():
             try:
-                c["proc"].wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                pass
-            c["proc"] = None
+                box["shot"] = artwork.capture_process(pid)
+            except (OSError, AttributeError, ValueError) as e:
+                box["error"] = e
+
+        th = threading.Thread(target=grab, daemon=True)
+        c.update(phase="grab", grab=(th, box), grab_t=c["t"])
+        th.start()
 
     def save_capture(self, g: Game, shot: tuple):
         w, h, data = shot
@@ -1672,9 +1731,14 @@ class App:
         self.set_window_visible(True)
         self.cards.clear()
         self.input.resync()
-        self.toast(f"Captured {c['made']} of {c['tried']} title screens" + (" (see launcher.log)" if c["made"] < c["tried"] else ""))
+        msg = f"Captured {c['made']} of {c['tried']} title screens"
+        if c["stopped"]:
+            msg = f"Stopped: captured {c['made']} of {c['total']} title screens"
+        self.toast(msg + (" (see launcher.log)" if c["made"] < c["tried"] else ""))
 
     def quit(self):
+        if self.capture and self.capture["proc"] is not None:
+            self.close_capture_game()
         self.spring.close()
         self.save_state()
         self.alive = False
@@ -2030,10 +2094,24 @@ class App:
         if self.capture:
             c = self.capture
             title = c["game"].title if c["game"] else ""
-            blit_center(self.screen, text(f"Capturing title screens: {c['tried']} of {c['total']}", 34, TEXT, True),
-                        W // 2, 280)
-            combo = " + ".join(describe(x) for x in self.input.bindings["exit_combo"])
-            blit_center(self.screen, text(f"{title} · hold {combo} to stop", 22, DIM), W // 2, 336)
+            if c["stopped"]:
+                head, line = "Stopping the capture", f"Closing {title}" if c["proc"] else ""
+            elif c["phase"] == "gap" and c["queue"]:
+                head = f"Capturing title screens: {c['tried']} of {c['total']} done"
+                line = f"Next: {c['queue'][0].title} in {max(1, math.ceil(c['gap']))} s"
+            elif c["phase"] == "closing":
+                head, line = f"Capturing title screens: {c['tried']} of {c['total']}", f"Closing {title}"
+            else:
+                head = f"Capturing title screens: {c['tried']} of {c['total']}"
+                line = f"{title}: waiting for its title screen"
+            blit_center(self.screen, text(head, 34, TEXT, True), W // 2, 270)
+            if line:
+                blit_center(self.screen, text(line, 24, DIM), W // 2, 322)
+            if not c["stopped"]:
+                combo = " + ".join(describe(x) for x in self.input.bindings["exit_combo"])
+                back = describe(self.input.bindings["back"][0]) if self.input.bindings.get("back") else "Menu"
+                blit_center(self.screen, text(f"Press Esc or {back}, or hold {combo}, to stop", 22, AMBER),
+                            W // 2, 372)
             return
         g = self.running_game
         blit_center(self.screen, text(f"Playing {g.title if g else ''}", 40, TEXT, True), W // 2, 280)

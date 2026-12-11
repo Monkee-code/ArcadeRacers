@@ -231,3 +231,18 @@ def capture_process(pid: int) -> tuple | None:
 def kill_tree(pid: int) -> None:
     subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True,
                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def kill_tree_async(pid: int) -> subprocess.Popen:
+    """Like kill_tree, without waiting: the caller watches the game's process instead."""
+    return subprocess.Popen(["taskkill", "/PID", str(pid), "/T", "/F"], stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def key_down(vk: int) -> bool:
+    """Whether a key is down right now, whichever window has the keyboard (so Esc reaches the launcher while a
+    game is in front)."""
+    try:
+        return bool(ctypes.windll.user32.GetAsyncKeyState(vk) & 0x8000)
+    except AttributeError:  # not Windows
+        return False

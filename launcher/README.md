@@ -103,8 +103,9 @@ card. Without one, the Menu can make it:
   `libretro` list in `launcher.json`. 20 of the games are there; the Model 3, TeknoParrot and port-only games are not.
 - **Capture this game's title screen** and **Capture missing title screens** start the games one by one, wait for
   the title screen (`capture_seconds`, 30 by default, or a game's own `capture_after`), take a picture of its window
-  into `art/captured/`, and close it. A black picture is retried twice, then skipped (see `launcher.log`). Hold the
-  quit combo to stop.
+  into `art/captured/`, and close it. A black picture is retried twice, then skipped (see `launcher.log`).
+
+**Stopping a capture:** press **Esc** (it works while a game is in front), press the Menu button, or hold the quit combo. Between games the launcher comes back for 3 seconds (`capture_gap_seconds`) and shows what's next. A game whose window stops answering is closed after 20 seconds and the run goes on, so one stuck game can't hang the launcher.
 
 A card uses your own picture first, then a captured one, then a libretro one. A game with none gets a card drawn in
 its system's colour.

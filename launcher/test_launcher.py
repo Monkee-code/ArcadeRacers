@@ -765,6 +765,105 @@ class MultiplayerTests(unittest.TestCase):
             mine = replace(b, multiplayer={"local": "LAN"})
             self.assertEqual(wl.multiplayer_of(mine, emus), {"local": "LAN"})  # what launcher.json says comes first
 
+
+class FakeProc:
+    def __init__(self):
+        self.pid, self.code = 4242, None
+
+    def poll(self):
+        return self.code
+
+
+class CaptureStopTests(unittest.TestCase):
+    """Capture title screens with a pretend game: it can always be stopped, and nothing waits on the game."""
+
+    @classmethod
+    def setUpClass(cls):
+        wl.pygame.init()
+
+    def setUp(self):
+        self.app = wl.App(headless=True)
+        self.app.headless = False  # as on the real screen, but no window is touched
+        self.app.set_window_visible = lambda v: None
+        self.games = self.app.config.games[:2]
+        for g in self.games:  # as if installed
+            self.app.plans[g.id] = mock.Mock(ready=True)
+        self.esc, self.killed, self.procs, self.shot = False, [], [], None
+        self.grab_waits = None
+        test = self
+
+        def popen(cmd, cwd=None):
+            p = FakeProc()
+            test.procs.append(p)
+            return p
+
+        def grab(pid):
+            if test.grab_waits:
+                test.grab_waits.wait(5)
+            return test.shot
+
+        def kill(pid):
+            test.killed.append(pid)
+            for p in test.procs:
+                p.code = 1
+
+        patches = [mock.patch.object(wl.artwork, "key_down", lambda vk: test.esc),
+                   mock.patch.object(wl.artwork, "kill_tree_async", kill),
+                   mock.patch.object(wl.artwork, "capture_process", grab),
+                   mock.patch.object(wl.subprocess, "Popen", popen),
+                   mock.patch.object(wl, "prepare_launch", lambda plan: None),
+                   mock.patch.object(wl.os, "name", "nt")]
+        for pt in patches:
+            pt.start()
+            self.addCleanup(pt.stop)
+        self.app.config.settings["capture_seconds"] = 5
+        self.app.start_capture(self.games)
+        self.assertEqual(self.app.state, "capture")
+
+    def run_for(self, seconds, actions=()):
+        for _ in range(int(seconds * 10)):
+            if self.app.state != "capture":
+                return
+            self.app.update_capture(0.1, list(actions))
+
+    def test_esc_stops_while_a_game_is_in_front(self):
+        self.run_for(4)  # the gap, then the first game starts
+        self.assertEqual(len(self.procs), 1)
+        self.esc = True
+        self.run_for(1)
+        self.assertEqual(self.killed, [4242])
+        self.assertEqual(self.app.state, "browse")
+        self.assertEqual(len(self.procs), 1)  # the second game never started
+
+    def test_esc_held_from_before_does_not_stop_it(self):
+        self.esc = True
+        self.app.capture["esc"] = True
+        self.run_for(4)
+        self.assertEqual(self.app.state, "capture")
+
+    def test_the_menu_button_stops_it_between_games(self):
+        self.run_for(1, ["back"])
+        self.assertEqual((self.app.state, self.procs), ("browse", []))
+
+    def test_a_window_that_does_not_answer_is_closed_and_the_run_goes_on(self):
+        import threading as th
+        self.grab_waits = th.Event()  # the grab hangs
+        self.run_for(3 + 5 + 1)
+        self.assertEqual(self.app.capture["phase"], "grab")
+        self.run_for(wl.App.CAPTURE_GRAB_LIMIT + 1)
+        self.assertEqual(self.killed, [4242])  # closed, and the launcher kept going meanwhile
+        self.run_for(4)
+        self.assertEqual(len(self.procs), 2)  # on to the next game
+        self.grab_waits.set()
+
+    def test_a_picture_is_saved(self):
+        self.shot = (64, 64, bytes([200]) * (64 * 64 * 4))
+        saved = []
+        self.app.save_capture = lambda g, shot: saved.append(g.id)
+        self.run_for(30)
+        self.assertEqual(saved, [g.id for g in self.games])
+        self.assertEqual(self.app.state, "browse")
+
 class FakeSDL:
     """Stands in for SDL2's haptic calls; records what the launcher asked of the wheel."""
     def __init__(self, names=(b"Wheel",), caps=1 << 7):
