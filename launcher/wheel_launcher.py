@@ -928,6 +928,9 @@ class App:
         self.spring = spring_mod.Spring(self.config.settings.get("spring_device") or "", log=log)
         self.spring.failed = headless
         self.mod_status: dict = {}  # source id -> mods.Status
+        self.art_style = self.config.settings.get("pictures", "best")
+        if self.art_style not in artwork.STYLES:
+            self.art_style = "best"
         self.springs: dict = {}
         self.springs_on = bool(self.config.settings.get("springs", True))
         self.run_spring = 0
@@ -1096,6 +1099,8 @@ class App:
             st = {}
         self.builds = dict(st.get("builds") or {})
         self.springs = {k: int(v) for k, v in (st.get("springs") or {}).items() if isinstance(v, (int, float))}
+        if st.get("pictures") in artwork.STYLES:
+            self.art_style = st["pictures"]
         if isinstance(st.get("springs_on"), bool):
             self.springs_on = st["springs_on"]
         self.view = st.get("view") if st.get("view") in VIEWS else self.config.settings.get("view", "grid")
@@ -1116,11 +1121,18 @@ class App:
             return
         g = self.current_game()
         st = {"view": self.view, "tab": self.tabs[self.tab]["id"], "game": g.id if g else None, "builds": self.builds,
-              "springs": self.springs, "springs_on": self.springs_on}
+              "springs": self.springs, "springs_on": self.springs_on,
+              "pictures": self.art_style}
         try:
             STATE_PATH.write_text(json.dumps(st, indent=2), encoding="utf-8")
         except OSError:
             pass
+
+    def cycle_art_style(self):
+        styles = artwork.STYLES
+        self.art_style = styles[(styles.index(self.art_style) + 1) % len(styles)]
+        self.cards.clear()
+        self.save_state()
 
     def toggle_view(self):
         self.view = VIEWS[(VIEWS.index(self.view) + 1) % len(VIEWS)]
@@ -1417,6 +1429,7 @@ class App:
             ("Set up wheel", self.start_learn),
             (f"Centring springs: {'on, set per game' if self.springs_on else 'off, the wheel does it'}", self.toggle_springs),
             (f"View: {self.view}", self.toggle_view),
+            (f"Pictures: {artwork.STYLE_NAMES[self.art_style]}", self.cycle_art_style),
             ("Reload launcher.json", lambda: (self.reload(), setattr(self, "state", "browse"))),
             (f"Fullscreen: {'on' if self.fullscreen else 'off'}", self.toggle_fullscreen),
             ("Quit launcher", self.quit),
@@ -1697,13 +1710,13 @@ class App:
         return surf
 
     def card(self, game: Game, w: int = TILE_W, h: int = TILE_H) -> pygame.Surface:
-        key = (game.id, w, h)
+        key = (game.id, w, h, self.art_style)
         surf = self.cards.get(key)
         if surf is not None:
             return surf
         base = pygame.Surface((w, h))
         art = None
-        p = artwork.find_art(ART_DIR, game.id)
+        p = artwork.find_art(ART_DIR, game.id, self.art_style)
         if p:
             try:
                 art = pygame.image.load(str(p)).convert()

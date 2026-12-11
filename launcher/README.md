@@ -109,6 +109,8 @@ card. Without one, the Menu can make it:
 A card uses your own picture first, then a captured one, then a libretro one. A game with none gets a card drawn in
 its system's colour.
 
+**Menu > Pictures** switches what every card shows: *best available* (the order above), *titles only* (the coloured title cards), *downloaded art* (libretro) or *title screens* (your captures). A game with no picture of that kind shows its title card. The choice is saved; `settings.pictures` in `launcher.json` sets the first one (`best`, `titles`, `downloaded` or `captured`).
+
 ## Versions: emulators and ports
 
 Many games can be played more than one way: on an emulator, on an emulator build, or as a PC port. Select the game,
@@ -146,8 +148,6 @@ A version that isn't installed says so on the details line. If the launcher can 
 reModel has no wheel force feedback yet (pad rumble only), so Supermodel stays the default for the Model 2 games.
 
 ## Multiplayer
-
-![The Multiplayer tab](docs/screenshot-multiplayer.png)
 
 Cards show **ONLINE** (over the internet) and **LOCAL** (on one screen, or linked over a LAN) tags: filled when
 the version that starts has it, outlined when only another version does (Menu > Version switches). The details

@@ -24,7 +24,20 @@ OWN_EXTS = (".png", ".jpg", ".jpeg", ".webp")
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
-def find_art(art_dir: Path, game_id: str) -> Path | None:
+# What the cards show, the Menu's "Pictures" choice: the best there is (yours, then a title screen, then downloaded
+# art), only the title cards, only the downloaded art, or only the captured title screens.
+STYLES = ("best", "titles", "downloaded", "captured")
+STYLE_NAMES = {"best": "best available", "titles": "titles only", "downloaded": "downloaded art",
+               "captured": "title screens"}
+
+
+def find_art(art_dir: Path, game_id: str, style: str = "best") -> Path | None:
+    """The picture for a game's card in that style; None: its title card."""
+    if style == "titles":
+        return None
+    if style in ("downloaded", "captured"):
+        p = art_dir / ("libretro" if style == "downloaded" else "captured") / f"{game_id}.png"
+        return p if p.is_file() else None
     for ext in OWN_EXTS:
         p = art_dir / f"{game_id}{ext}"
         if p.is_file():

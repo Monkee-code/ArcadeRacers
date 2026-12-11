@@ -924,6 +924,11 @@ class ArtworkTests(unittest.TestCase):
         self.assertEqual(artwork.find_art(self.art, "scud").parent.name, "captured")
         (self.art / "scud.jpg").write_bytes(b"x")
         self.assertEqual(artwork.find_art(self.art, "scud"), self.art / "scud.jpg")
+        # the Menu's Pictures choice
+        self.assertIsNone(artwork.find_art(self.art, "scud", "titles"))
+        self.assertEqual(artwork.find_art(self.art, "scud", "downloaded").parent.name, "libretro")
+        self.assertEqual(artwork.find_art(self.art, "scud", "captured").parent.name, "captured")
+        self.assertIsNone(artwork.find_art(self.art, "daytona", "captured"))  # none of that kind: its title card
 
     def test_libretro_tries_titles_then_snaps_then_flyers(self):
         asked = []
