@@ -39,4 +39,9 @@ The launcher starts and updates these; they are separate projects with their own
 pages (Menu > Open its project page). Game pictures come from
 [libretro-thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) when you ask for them.
 
+## Licence
+
+[MIT](LICENSE), except the patches in `mame-ffb` and `dolphin-ffb`: they change MAME and Dolphin, so they are
+under those projects' own licences (GPL-2.0-or-later).
+
 This is a fan project, not affiliated with or endorsed by any of the game publishers.
