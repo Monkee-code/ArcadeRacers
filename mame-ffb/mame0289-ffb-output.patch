@@ -1,0 +1,666 @@
+diff --git a/scripts/src/osd/modules.lua b/scripts/src/osd/modules.lua
+index 97022e9f..a0a47b28 100644
+--- a/scripts/src/osd/modules.lua
++++ b/scripts/src/osd/modules.lua
+@@ -124,6 +124,8 @@ function osdmodulesbuild()
+ 		MAME_DIR .. "src/osd/modules/netdev/pcap.cpp",
+ 		MAME_DIR .. "src/osd/modules/netdev/taptun.cpp",
+ 		MAME_DIR .. "src/osd/modules/output/console.cpp",
++		MAME_DIR .. "src/osd/modules/output/ffb_output.cpp",
++		MAME_DIR .. "src/osd/modules/output/ffb_profiles.h",
+ 		MAME_DIR .. "src/osd/modules/output/network.cpp",
+ 		MAME_DIR .. "src/osd/modules/output/none.cpp",
+ 		MAME_DIR .. "src/osd/modules/output/output_module.h",
+diff --git a/src/osd/modules/lib/osdobj_common.cpp b/src/osd/modules/lib/osdobj_common.cpp
+index 9695f01e..c581cc88 100644
+--- a/src/osd/modules/lib/osdobj_common.cpp
++++ b/src/osd/modules/lib/osdobj_common.cpp
+@@ -46,6 +46,11 @@ const options_entry osd_options::s_option_entries[] =
+ 
+ 	{ nullptr,                                   nullptr,          core_options::option_type::HEADER,    "OSD OUTPUT OPTIONS" },
+ 	{ OSD_OUTPUT_PROVIDER,                       OSDOPTVAL_AUTO,   core_options::option_type::STRING,    "provider for output notifications: " },
++	{ OSDOPTION_FFB_DEVICE,                      "",               core_options::option_type::STRING,    "-output ffb: part of the name of the force feedback wheel to use (empty: the first one found)" },
++	{ OSDOPTION_FFB_GAIN "(0-100)",              "100",            core_options::option_type::INTEGER,   "-output ffb: strength of the forces, in percent" },
++	{ OSDOPTION_FFB_INVERT,                      "0",              core_options::option_type::BOOLEAN,   "-output ffb: reverse the direction of the forces" },
++	{ OSDOPTION_FFB_SPRING "(0-100)",            "0",              core_options::option_type::INTEGER,   "-output ffb: a centring spring added to every game, in percent" },
++	{ OSDOPTION_FFB_LOG,                         "",               core_options::option_type::PATH,      "-output ffb: write every change of force to this file" },
+ 
+ 	{ nullptr,                                   nullptr,          core_options::option_type::HEADER,    "OSD INPUT OPTIONS" },
+ 	{ OSD_KEYBOARDINPUT_PROVIDER,                OSDOPTVAL_AUTO,   core_options::option_type::STRING,    "provider for keyboard input: " },
+@@ -334,6 +339,7 @@ void osd_common_t::register_options()
+ 	REGISTER_MODULE(m_mod_man, OUTPUT_NONE);
+ 	REGISTER_MODULE(m_mod_man, OUTPUT_CONSOLE);
+ 	REGISTER_MODULE(m_mod_man, OUTPUT_NETWORK);
++	REGISTER_MODULE(m_mod_man, OUTPUT_FFB);
+ 	REGISTER_MODULE(m_mod_man, OUTPUT_WIN32);
+ 
+ 
+diff --git a/src/osd/modules/lib/osdobj_common.h b/src/osd/modules/lib/osdobj_common.h
+index c465dc0b..ff66821e 100644
+--- a/src/osd/modules/lib/osdobj_common.h
++++ b/src/osd/modules/lib/osdobj_common.h
+@@ -38,6 +38,12 @@
+ #define OSDOPTION_CONTROLLER_MAP_FILE   "controller_map"
+ #define OSDOPTION_BACKGROUND_INPUT      "background_input"
+ 
++#define OSDOPTION_FFB_DEVICE            "ffb_device"
++#define OSDOPTION_FFB_GAIN              "ffb_gain"
++#define OSDOPTION_FFB_INVERT            "ffb_invert"
++#define OSDOPTION_FFB_SPRING            "ffb_spring"
++#define OSDOPTION_FFB_LOG               "ffb_log"
++
+ #define OSDCOMMAND_LIST_MIDI_DEVICES    "listmidi"
+ #define OSDCOMMAND_LIST_NETWORK_ADAPTERS "listnetwork"
+ 
+diff --git a/src/osd/modules/output/ffb_output.cpp b/src/osd/modules/output/ffb_output.cpp
+new file mode 100644
+index 00000000..6a047f63
+--- /dev/null
++++ b/src/osd/modules/output/ffb_output.cpp
+@@ -0,0 +1,468 @@
++// license:BSD-3-Clause
++// copyright-holders:Wheel Launcher contributors
++/***************************************************************************
++
++    ffb_output.cpp
++
++    Native force feedback for racing games (-output ffb).
++
++    A racing cabinet's main board drives the wheel's motor. For the games in
++    ffb_profiles.h this module reads that command, from the output the
++    driver sets or from the game's RAM, and plays it on a force feedback
++    wheel through SDL's haptic API: a constant force for the motor's torque,
++    a vibration for a shaker motor, and a centring spring for games whose
++    motor command MAME does not produce.
++
++    Options: -ffb_device (part of the wheel's name), -ffb_gain (0-100),
++    -ffb_invert, -ffb_spring (0-100, a centring spring added to every
++    game), -ffb_log (a file listing every change of force).
++
++***************************************************************************/
++
++#include "output_module.h"
++
++#include "modules/lib/osdobj_common.h"
++#include "modules/osdmodule.h"
++
++#include "ffb_profiles.h"
++
++#if defined(SDLMAME_SDL2)
++
++#include "emu.h"
++#include "emuopts.h"
++
++#include "osdcore.h"
++
++#include <SDL2/SDL.h>
++
++#include <cctype>
++#include <cmath>
++#include <cstdio>
++#include <memory>
++#include <string>
++
++namespace osd {
++
++namespace {
++
++std::string lower(std::string s)
++{
++	for (char &c : s)
++		c = char(std::tolower(static_cast<unsigned char>(c)));
++	return s;
++}
++
++
++class ffb_wheel
++{
++public:
++	~ffb_wheel() { close(); }
++
++	bool open(std::string const &want)
++	{
++		if (SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC) != 0)
++		{
++			osd_printf_error("FFB: SDL haptic init failed: %s\n", SDL_GetError());
++			return false;
++		}
++		m_sdl = true;
++		std::string const needle = lower(want);
++		int const count = SDL_NumHaptics();
++		for (int i = 0; i < count; i++)
++		{
++			char const *name = SDL_HapticName(i);
++			std::string const lname = lower(name ? name : "");
++			if (!needle.empty() && lname.find(needle) == std::string::npos)
++				continue;
++			SDL_Haptic *const h = SDL_HapticOpen(i);
++			if (!h)
++				continue;
++			unsigned const caps = SDL_HapticQuery(h);
++			if (!(caps & (SDL_HAPTIC_CONSTANT | SDL_HAPTIC_SINE | SDL_HAPTIC_SPRING)))
++			{
++				SDL_HapticClose(h);
++				continue;
++			}
++			m_haptic = h;
++			m_caps = caps;
++			m_name = name ? name : "?";
++			break;
++		}
++		if (!m_haptic)
++			return false;
++
++		if (m_caps & SDL_HAPTIC_GAIN)
++			SDL_HapticSetGain(m_haptic, 100);
++		if (m_caps & SDL_HAPTIC_AUTOCENTER)
++			SDL_HapticSetAutocenter(m_haptic, 0);
++		m_axes = SDL_HapticNumAxes(m_haptic);
++
++		if (m_caps & SDL_HAPTIC_CONSTANT)
++		{
++			SDL_HapticEffect e{};
++			e.type = SDL_HAPTIC_CONSTANT;
++			set_direction(e.constant.direction, 1.0);
++			e.constant.length = SDL_HAPTIC_INFINITY;
++			m_constant = SDL_HapticNewEffect(m_haptic, &e);
++		}
++		if (m_caps & SDL_HAPTIC_SINE)
++		{
++			SDL_HapticEffect e{};
++			e.type = SDL_HAPTIC_SINE;
++			set_direction(e.periodic.direction, 1.0);
++			e.periodic.length = SDL_HAPTIC_INFINITY;
++			e.periodic.period = 60;
++			m_sine = SDL_HapticNewEffect(m_haptic, &e);
++		}
++		if (m_caps & SDL_HAPTIC_SPRING)
++		{
++			SDL_HapticEffect e{};
++			e.type = SDL_HAPTIC_SPRING;
++			e.condition.length = SDL_HAPTIC_INFINITY;
++			m_spring = SDL_HapticNewEffect(m_haptic, &e);
++		}
++		return true;
++	}
++
++	void close()
++	{
++		if (m_haptic)
++		{
++			SDL_HapticStopAll(m_haptic);
++			SDL_HapticClose(m_haptic);
++			m_haptic = nullptr;
++		}
++		if (m_sdl)
++		{
++			SDL_QuitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC);
++			m_sdl = false;
++		}
++	}
++
++	bool is_open() const { return m_haptic != nullptr; }
++	std::string const &name() const { return m_name; }
++
++	// -1 .. +1, positive to the right
++	void set_torque(double t)
++	{
++		if (!m_haptic || m_constant < 0)
++			return;
++		if (std::fabs(t) < 0.005)
++		{
++			SDL_HapticStopEffect(m_haptic, m_constant);
++			m_constant_running = false;
++			return;
++		}
++		SDL_HapticEffect e{};
++		e.type = SDL_HAPTIC_CONSTANT;
++		e.constant.length = SDL_HAPTIC_INFINITY;
++		double const level = set_direction(e.constant.direction, t);
++		e.constant.level = Sint16(std::lround(level * 32767.0));
++		SDL_HapticUpdateEffect(m_haptic, m_constant, &e);
++		if (!m_constant_running)
++		{
++			SDL_HapticRunEffect(m_haptic, m_constant, 1);
++			m_constant_running = true;
++		}
++	}
++
++	// 0 .. 1
++	void set_shake(double strength)
++	{
++		if (!m_haptic || m_sine < 0)
++			return;
++		if (strength <= 0.0)
++		{
++			SDL_HapticStopEffect(m_haptic, m_sine);
++			m_sine_running = false;
++			return;
++		}
++		SDL_HapticEffect e{};
++		e.type = SDL_HAPTIC_SINE;
++		set_direction(e.periodic.direction, 1.0);
++		e.periodic.length = SDL_HAPTIC_INFINITY;
++		e.periodic.period = 60;
++		e.periodic.magnitude = Sint16(std::lround(std::min(strength, 1.0) * 32767.0));
++		SDL_HapticUpdateEffect(m_haptic, m_sine, &e);
++		if (!m_sine_running)
++		{
++			SDL_HapticRunEffect(m_haptic, m_sine, 1);
++			m_sine_running = true;
++		}
++	}
++
++	// 0 .. 1
++	void set_spring(double strength)
++	{
++		if (!m_haptic || m_spring < 0)
++			return;
++		if (strength <= 0.0)
++		{
++			SDL_HapticStopEffect(m_haptic, m_spring);
++			m_spring_running = false;
++			return;
++		}
++		SDL_HapticEffect e{};
++		e.type = SDL_HAPTIC_SPRING;
++		e.condition.length = SDL_HAPTIC_INFINITY;
++		Uint16 const coeff = Uint16(std::lround(std::min(strength, 1.0) * 32767.0));
++		for (int a = 0; a < 3; a++)
++		{
++			e.condition.right_sat[a] = e.condition.left_sat[a] = 0xffff;
++			e.condition.right_coeff[a] = e.condition.left_coeff[a] = Sint16(coeff);
++		}
++		SDL_HapticUpdateEffect(m_haptic, m_spring, &e);
++		if (!m_spring_running)
++		{
++			SDL_HapticRunEffect(m_haptic, m_spring, 1);
++			m_spring_running = true;
++		}
++	}
++
++	void stop_all()
++	{
++		if (m_haptic)
++			SDL_HapticStopAll(m_haptic);
++		m_constant_running = m_sine_running = m_spring_running = false;
++	}
++
++private:
++	// sets the direction for a signed force and returns its magnitude
++	double set_direction(SDL_HapticDirection &dir, double t) const
++	{
++#if defined(SDL_HAPTIC_STEERING_AXIS)
++		if (m_axes == 1)
++		{
++			// a wheel: the sign of the level is the direction
++			dir.type = SDL_HAPTIC_STEERING_AXIS;
++			dir.dir[0] = 1;
++			return t;
++		}
++#endif
++		dir.type = SDL_HAPTIC_CARTESIAN;
++		dir.dir[0] = t < 0 ? -1 : 1;
++		dir.dir[1] = 0;
++		dir.dir[2] = 0;
++		return std::fabs(t);
++	}
++
++	SDL_Haptic *m_haptic = nullptr;
++	bool m_sdl = false;
++	unsigned m_caps = 0;
++	int m_axes = 0;
++	int m_constant = -1, m_sine = -1, m_spring = -1;
++	bool m_constant_running = false, m_sine_running = false, m_spring_running = false;
++	std::string m_name;
++};
++
++
++class output_ffb : public osd_module, public output_module
++{
++public:
++	output_ffb() : osd_module(OSD_OUTPUT_PROVIDER, "ffb") { }
++	virtual ~output_ffb() { }
++
++	virtual int init(osd_interface &osd, osd_options const &options) override
++	{
++		m_machine = &downcast<osd_common_t &>(osd).machine();
++		game_driver const &system = m_machine->system();
++		m_profile = ffb::find_profile(system.name, system.parent);
++
++		m_gain = std::clamp(options.int_value(OSDOPTION_FFB_GAIN), 0, 100) / 100.0;
++		m_invert = options.bool_value(OSDOPTION_FFB_INVERT);
++		m_extra_spring = std::clamp(options.int_value(OSDOPTION_FFB_SPRING), 0, 100) / 100.0;
++		char const *const logname = options.value(OSDOPTION_FFB_LOG);
++		if (logname && *logname)
++			m_log = std::fopen(logname, "w");
++
++		if (!m_profile && m_extra_spring <= 0.0)
++		{
++			osd_printf_verbose("FFB: no force feedback profile for %s\n", system.name);
++			log_line("no profile for %s\n", system.name);
++			return 0;
++		}
++
++		char const *const want = options.value(OSDOPTION_FFB_DEVICE);
++		if (m_wheel.open(want ? want : ""))
++			osd_printf_info("FFB: %s on %s\n", m_profile ? m_profile->title : "spring", m_wheel.name());
++		else
++			osd_printf_info("FFB: no force feedback wheel found%s%s\n", (want && *want) ? " matching " : "", want ? want : "");
++		log_line("game %s profile %s device %s\n", system.name, m_profile ? m_profile->title : "-",
++				m_wheel.is_open() ? m_wheel.name().c_str() : "(none)");
++		apply_spring();
++		return 0;
++	}
++
++	virtual void exit() override
++	{
++		m_wheel.stop_all();
++		m_wheel.close();
++		if (m_log)
++		{
++			std::fclose(m_log);
++			m_log = nullptr;
++		}
++	}
++
++	// output_module
++	virtual void notify(output_item const &item, std::int32_t seconds, std::int64_t attoseconds) override
++	{
++		if (!m_profile || m_profile->src != ffb::source::output)
++			return;
++		std::string_view const name = item.name();
++		for (char const *o : m_profile->outputs)
++		{
++			if (o && name == o)
++			{
++				apply(item.value());
++				return;
++			}
++		}
++	}
++
++	virtual void pause() override
++	{
++		m_paused = true;
++		m_wheel.stop_all();
++	}
++
++	virtual void resume() override
++	{
++		m_paused = false;
++		apply_spring();
++		m_last_torque = 2.0; // resend
++		if (m_profile && m_profile->src == ffb::source::output)
++			apply(m_last_value);
++	}
++
++	virtual void update() override
++	{
++		if (!m_profile || m_profile->src != ffb::source::memory || m_paused)
++			return;
++		address_space *const space = program_space();
++		if (!space)
++			return;
++		auto dis = m_machine->disable_side_effects();
++		if (!m_trusted)
++		{
++			// the game sets its tables up after boot; look again now and then
++			if (++m_check_frames < 30)
++				return;
++			m_check_frames = 0;
++			for (ffb::memory_signature const &c : m_profile->check)
++				if (c.address && space->read_word(c.address) != c.value)
++					return;
++			m_trusted = true;
++			log_line("signature found\n");
++		}
++		apply(space->read_word(m_profile->address));
++	}
++
++private:
++	address_space *program_space()
++	{
++		// the CPU's address spaces only exist once the machine's devices have
++		// started, which is after the first OSD updates: look until they do
++		if (!m_space && !m_space_failed)
++		{
++			device_t *const cpu = m_machine->root_device().subdevice(m_profile->cpu);
++			device_memory_interface *mem = nullptr;
++			if (!cpu || !cpu->interface(mem))
++			{
++				log_line("cpu %s not found\n", m_profile->cpu);
++				m_space_failed = true;
++			}
++			else if (mem->has_space(AS_PROGRAM))
++			{
++				m_space = &mem->space(AS_PROGRAM);
++			}
++		}
++		return m_space;
++	}
++
++	void apply(std::int32_t value)
++	{
++		m_last_value = value;
++		if (m_paused)
++			return;
++		double v = ffb::torque_from(m_profile->kind, value, m_profile->divisor);
++		if (m_profile->kind == ffb::decode::shaker)
++		{
++			if (v != m_last_torque)
++			{
++				log_line("%s %d shake %.3f\n", now().c_str(), int(value), v * m_gain);
++				m_wheel.set_shake(v * m_gain);
++				m_last_torque = v;
++			}
++			return;
++		}
++		if (m_invert)
++			v = -v;
++		v *= m_gain;
++		if (std::fabs(v - m_last_torque) >= 0.004)
++		{
++			log_line("%s %d torque %+.3f\n", now().c_str(), int(value), v);
++			m_wheel.set_torque(v);
++			m_last_torque = v;
++		}
++	}
++
++	void apply_spring()
++	{
++		double s = m_extra_spring;
++		if (m_profile && m_profile->src == ffb::source::spring)
++			s = std::max(s, 0.6);
++		if (s > 0.0)
++		{
++			log_line("spring %.2f\n", s * m_gain);
++			m_wheel.set_spring(s * m_gain);
++		}
++	}
++
++	std::string now() const
++	{
++		char buf[32];
++		std::snprintf(buf, sizeof(buf), "%.3f", m_machine->time().as_double());
++		return buf;
++	}
++
++	template <typename... Args>
++	void log_line(char const *fmt, Args... args)
++	{
++		if (m_log)
++		{
++			if constexpr (sizeof...(Args) == 0)
++				std::fputs(fmt, m_log);
++			else
++				std::fprintf(m_log, fmt, args...);
++			std::fflush(m_log);
++		}
++	}
++
++	running_machine *m_machine = nullptr;
++	ffb::profile const *m_profile = nullptr;
++	ffb_wheel m_wheel;
++	address_space *m_space = nullptr;
++	bool m_space_failed = false;
++	bool m_trusted = false;
++	int m_check_frames = 0;
++	bool m_paused = false;
++	bool m_invert = false;
++	double m_gain = 1.0;
++	double m_extra_spring = 0.0;
++	double m_last_torque = 2.0;
++	std::int32_t m_last_value = 0;
++	std::FILE *m_log = nullptr;
++};
++
++} // anonymous namespace
++
++} // namespace osd
++
++#else // SDLMAME_SDL2
++
++namespace osd { namespace { MODULE_NOT_SUPPORTED(output_ffb, OSD_OUTPUT_PROVIDER, "ffb") } }
++
++#endif // SDLMAME_SDL2
++
++MODULE_DEFINITION(OUTPUT_FFB, osd::output_ffb)
+diff --git a/src/osd/modules/output/ffb_profiles.h b/src/osd/modules/output/ffb_profiles.h
+new file mode 100644
+index 00000000..b687f3f6
+--- /dev/null
++++ b/src/osd/modules/output/ffb_profiles.h
+@@ -0,0 +1,132 @@
++// license:BSD-3-Clause
++// copyright-holders:Wheel Launcher contributors
++/***************************************************************************
++
++    ffb_profiles.h
++
++    Per-game force feedback profiles for the "ffb" output module: which
++    signal a racing game drives its wheel motor with, and how to turn it
++    into a torque. Pure functions with no MAME dependencies, so they can be
++    tested on their own.
++
++    Torque is -1.0 .. +1.0; positive pushes the wheel to the right.
++
++    The game protocols follow the findings of FFB Arcade Plugin
++    (github.com/Boomslangnz/FFBArcadePlugin), and were checked against
++    MAME 0.289 by playing each game and logging the values.
++
++***************************************************************************/
++#ifndef MAME_OSD_OUTPUT_FFB_PROFILES_H
++#define MAME_OSD_OUTPUT_FFB_PROFILES_H
++
++#pragma once
++
++#include <algorithm>
++#include <cstdint>
++#include <cstring>
++#include <string_view>
++
++namespace osd::ffb {
++
++enum class source
++{
++	output,     // a MAME output the driver already sets
++	memory,     // a value the game keeps in its RAM
++	spring      // no motor signal in MAME: a centring spring only
++};
++
++enum class decode
++{
++	signed_byte,            // 0x01-0x7f one way, 0x81-0xff the other, 0x00/0x80 none (Midway, Atari)
++	signed_byte_reversed,   // the same, the other way round
++	shaker,                 // non-zero: the wheel's shaker motor runs
++	signed_word             // 16-bit signed torque, scaled by a divisor (Namco System 22)
++};
++
++struct memory_signature
++{
++	std::uint32_t address;  // in the CPU's program space
++	std::uint16_t value;    // 16-bit read
++};
++
++struct profile
++{
++	char const *games[8];        // set names; clones of these match too
++	char const *title;
++	source src;
++	decode kind;
++	char const *outputs[2];      // for source::output
++	char const *cpu;             // for source::memory
++	std::uint32_t address;       // for source::memory: a 16-bit value
++	memory_signature check[4];   // all must hold before the value is trusted
++	double divisor;              // for decode::signed_word
++};
++
++// Ace Driver and Victory Lap keep the torque their motor board is sent in
++// main RAM. It is signed, follows the wheel's angle (r = 0.84 with steering
++// in play) and the plugin scales it by 1/643. The checks are a table of
++// 0x00c8 and 0x0014 words that sits next to it, and a marker byte.
++inline constexpr profile profiles[] = {
++	{ { "crusnusa", "crusnwld" }, "Cruis'n USA / World",
++		source::output, decode::signed_byte_reversed, { "wheel", nullptr }, nullptr, 0, { }, 0 },
++	{ { "calspeed" }, "California Speed",
++		source::output, decode::signed_byte, { "wheel", "wheel_motor" }, nullptr, 0, { }, 0 },
++	{ { "cischeat" }, "Cisco Heat",
++		source::output, decode::shaker, { "led2", nullptr }, nullptr, 0, { }, 0 },
++	{ { "acedrive", "victlap" }, "Ace Driver",
++		source::memory, decode::signed_word, { nullptr, nullptr }, ":maincpu", 0x10000148,
++		{ { 0x10000410, 0x00c8 }, { 0x1000041e, 0x00c8 }, { 0x10000420, 0x0014 }, { 0x1000042e, 0x0014 } }, 643.0 },
++	{ { "ridgerac", "raverace" }, "Ridge Racer / Rave Racer",
++		source::spring, decode::shaker, { nullptr, nullptr }, nullptr, 0, { }, 0 },
++};
++
++inline profile const *find_profile(std::string_view name, std::string_view parent)
++{
++	for (profile const &p : profiles)
++		for (char const *g : p.games)
++			if (g && (name == g || parent == g))
++				return &p;
++	return nullptr;
++}
++
++inline double clamp_torque(double t) { return std::clamp(t, -1.0, 1.0); }
++
++// The value as the game sets it, to a torque. For decode::shaker the result
++// is the shaker's strength, 0 or 1.
++inline double torque_from(decode kind, std::int32_t value, double divisor = 1.0)
++{
++	switch (kind)
++	{
++	case decode::signed_byte:
++	case decode::signed_byte_reversed:
++	{
++		int const v = value & 0xff;
++		double t = 0.0;
++		if (v > 0x80)
++			t = (256 - v) / 126.0;
++		else if (v > 0x00 && v < 0x80)
++			t = -(v / 126.0);
++		return clamp_torque(kind == decode::signed_byte ? t : -t);
++	}
++	case decode::shaker:
++		return value ? 1.0 : 0.0;
++	case decode::signed_word:
++	{
++		int const v = value & 0xffff;
++		if (divisor <= 0.0)
++			return 0.0;
++		// the game's torque rises with the wheel's angle to the right; the
++		// motor pushes it back, to the left
++		if (v < 0x77a)
++			return clamp_torque(-(v / divisor));
++		if (v > 0xf886)
++			return clamp_torque((65536 - v) / divisor);
++		return 0.0;
++	}
++	}
++	return 0.0;
++}
++
++} // namespace osd::ffb
++
++#endif // MAME_OSD_OUTPUT_FFB_PROFILES_H

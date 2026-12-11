@@ -1,0 +1,1453 @@
+{
+  "_help": "Edit the exe paths under 'emulators' and per game. Paths can be absolute or relative to this folder. In 'args': {rom} is the set name, {rom_file} its zip in romdir, {romdir}, {exe_dir}, {launcher_dir}. Use forward slashes or doubled backslashes.",
+  "settings": {
+    "start_fullscreen": true,
+    "view": "grid",
+    "exit_hold_seconds": 1.5,
+    "release_wheel_while_playing": false,
+    "check_updates": true,
+    "capture_seconds": 30,
+    "spring_default": 40,
+    "spring_device": "",
+    "spring_delay_seconds": 10,
+    "springs": true
+  },
+  "systems": [
+    {
+      "id": "model2",
+      "name": "Sega Model 2",
+      "color": "#d23c3c"
+    },
+    {
+      "id": "model3",
+      "name": "Sega Model 3",
+      "color": "#2f6fd6"
+    },
+    {
+      "id": "naomi",
+      "name": "Naomi / Atomiswave",
+      "color": "#e08a1e"
+    },
+    {
+      "id": "mame",
+      "name": "MAME",
+      "color": "#8a4fd1"
+    },
+    {
+      "id": "teknoparrot",
+      "name": "TeknoParrot",
+      "color": "#1fa37a"
+    },
+    {
+      "id": "pc",
+      "name": "PC ports & recomps",
+      "color": "#c9a92c"
+    }
+  ],
+  "emulators": {
+    "supermodel": {
+      "name": "Supermodel",
+      "short": "Stock",
+      "family": "Supermodel",
+      "_about": "The official build, the default. It has no -game option, so each ROM set must be in its own zip (they are). 'alternatives' lists the builds the Menu can switch a game to.",
+      "exe": "Emulators/Supermodel/supermodel.exe",
+      "romdir": [
+        "../../ROMs/model2",
+        "../../ROMs/model3"
+      ],
+      "check_rom": true,
+      "args": [
+        "{rom_file}",
+        "-fullscreen",
+        "-force-feedback"
+      ],
+      "alternatives": [
+        "supermodel-ffb"
+      ],
+      "url": "https://github.com/trzy/Supermodel"
+    },
+    "supermodel-ffb": {
+      "name": "Supermodel FFB build",
+      "short": "antonioneves69 FFB build",
+      "_about": "antonioneves69's build of njz3's FFB edition: ENHANCED force feedback for Scud Race, Sega Rally and Sega Rally 2 (each game's 'builds' entry turns it on). Updated from its GitHub releases (see 'updates').",
+      "exe": "Emulators/Supermodel-FFB/supermodel.exe",
+      "romdir": [
+        "../../ROMs/model2",
+        "../../ROMs/model3"
+      ],
+      "check_rom": true,
+      "args": [
+        "{rom_file}",
+        "-game={rom}",
+        "-fullscreen",
+        "-force-feedback"
+      ],
+      "caution_title": "antonioneves69 FFB build: the author's note",
+      "caution": [
+        "The author says these effects take a lot of fiddling with the values, and some of them override or tone down the game's own force. They are meant for people who like force feedback and enjoy tuning it, not for everyone.",
+        "They are made with direct-drive wheels in mind. With so many effects competing for detail, the author doesn't expect them to feel right on older belt- or gear-driven wheels such as a G25. A CSW 2.5 may get away with it; plastic wheels probably won't.",
+        "What you get: a lot of extra flavour, even in Scud Race and Sega Rally, whose own force feedback is already great. Collisions and landings are added, and in Scud Race the centring spring no longer snaps from 75 to 0 in one frame when you drift. Sega Rally 2 gains the most: its own force was only a spring and rumble.",
+        "To tune it: in the game press Tab (keyboard), then the Force feedback page. Changes apply at once; 'Save for this game' keeps them."
+      ],
+      "caution_short": "Author's note: needs tuning (Tab > Force feedback in the game); made for direct-drive wheels, older belt/gear wheels like a G25 may not feel right.",
+      "url": "https://github.com/antonioneves69/Supermodel"
+    },
+    "flycast": {
+      "name": "Flycast",
+      "exe": "Emulators/Flycast/flycast.exe",
+      "romdir": [
+        "../../ROMs/atomiswave",
+        "../../ROMs/naomi"
+      ],
+      "check_rom": true,
+      "args": [
+        "{rom_file}"
+      ],
+      "url": "https://github.com/flyinghead/flycast"
+    },
+    "mame-ffb": {
+      "name": "MAME (FFB build)",
+      "exe": "Emulators/MAME/mame.exe",
+      "romdir": [
+        "../../ROMs/mame"
+      ],
+      "check_rom": true,
+      "args": [
+        "{rom}",
+        "-rompath",
+        "{romdirs}",
+        "-output",
+        "ffb",
+        "-ffb_gain",
+        "80"
+      ]
+    },
+    "teknoparrot": {
+      "name": "TeknoParrot",
+      "exe": "TeknoParrot/TeknoParrotUi.exe",
+      "check_rom": false,
+      "require_file": "{exe_dir}/UserProfiles/{rom}",
+      "require_message": "Set this game up in TeknoParrot first (no UserProfiles/{rom} yet)",
+      "teknoparrot_games": "ROMs/teknoparrot",
+      "args": [
+        "--profile={rom}"
+      ],
+      "url": "https://github.com/teknogods/TeknoParrotUI"
+    },
+    "remodel": {
+      "name": "reModel",
+      "short": "reModel (Model 2 recomp)",
+      "_about": "asdfgasfhsn's Model 2 recompiler. Pad rumble only so far: no wheel force feedback yet (docs/force-feedback.md in its repository). Installed and updated from the Menu.",
+      "exe": "Emulators/reModel/remodel-play.exe",
+      "romdir": "rom",
+      "check_rom": true,
+      "args": [
+        "--game",
+        "{rom}"
+      ],
+      "url": "https://github.com/asdfgasfhsn/reModel"
+    },
+    "mame": {
+      "name": "MAME",
+      "short": "MAME (full)",
+      "url": "https://github.com/mamedev/mame",
+      "_about": "A copy of the official MAME 0.289, for games outside the FFB build's four drivers. No force feedback.",
+      "exe": "Emulators/MAME-full/mame.exe",
+      "romdir": [
+        "../../ROMs/mame"
+      ],
+      "check_rom": true,
+      "args": [
+        "{rom}",
+        "-rompath",
+        "{romdirs}"
+      ]
+    }
+  },
+  "games": [
+    {
+      "id": "daytona",
+      "title": "Daytona USA",
+      "year": 1994,
+      "system": "model2",
+      "emulator": "supermodel",
+      "rom": "daytona",
+      "ffb": "native-dev",
+      "versions": [
+        {
+          "id": "recomp",
+          "label": "Daytona USA recomp (alphanu1)",
+          "exe": "PC/daytona-arcade-recomp/build/Release/daytona-rev.exe",
+          "args": [
+            "--rom",
+            "{exe_dir}/../../roms/daytona.zip",
+            "--autostart"
+          ],
+          "ffb": "port-wip",
+          "url": "https://github.com/alphanu1/daytona-arcade-recomp",
+          "note": "Static recompilation of Revision A (daytona.zip in its roms folder). Force feedback is experimental: set it on its launcher's Controls tab (Esc in game).",
+          "source": "daytona-recomp"
+        },
+        {
+          "id": "remodel",
+          "label": "reModel (Model 2 recomp)",
+          "emulator": "remodel",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "note": "reModel: no wheel force feedback yet (pad rumble only). Supermodel keeps the drive board.",
+          "source": "remodel",
+          "url": "https://github.com/asdfgasfhsn/reModel"
+        }
+      ],
+      "libretro": [
+        "MAME/Daytona USA (Japan, Revision A)"
+      ]
+    },
+    {
+      "id": "srallyc",
+      "title": "Sega Rally Championship",
+      "year": 1995,
+      "system": "model2",
+      "emulator": "supermodel",
+      "rom": "srallyc",
+      "ffb": "native-dev",
+      "builds": {
+        "supermodel-ffb": {
+          "ffb": "enhanced",
+          "extra_args": [
+            "-ffb-srallyc-enhanced"
+          ],
+          "note": "ENHANCED force feedback: landings, wall and car hits, surfaces. Drive board alone: make extra_args [\"-no-ffb-srallyc-enhanced\"]."
+        }
+      },
+      "versions": [
+        {
+          "id": "wanszai",
+          "label": "Sega Rally port (wanszai)",
+          "exe": "PC/SegaRally/srally_pc.exe",
+          "args": [],
+          "ffb": "port",
+          "url": "https://github.com/wanszai/Sega-Rally-Championship-1995",
+          "note": "Native port with wheel and force feedback; the ROM zip sits beside the exe.",
+          "source": "segarally-port"
+        },
+        {
+          "id": "recomp",
+          "label": "Sega Rally recomp (LaurentGarcia)",
+          "exe": "PC/sega-rally-recomp/play.cmd",
+          "args": [],
+          "ffb": "port-wip",
+          "url": "https://github.com/LaurentGarcia/sega-rally-recomp",
+          "note": ""
+        },
+        {
+          "id": "remodel",
+          "label": "reModel (Model 2 recomp)",
+          "emulator": "remodel",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "note": "reModel: no wheel force feedback yet (pad rumble only). Supermodel keeps the drive board.",
+          "source": "remodel",
+          "url": "https://github.com/asdfgasfhsn/reModel"
+        }
+      ],
+      "libretro": [
+        "MAME/Sega Rally Championship - Twin_DX (Revision C)"
+      ]
+    },
+    {
+      "id": "stcc",
+      "title": "Sega Touring Car Championship",
+      "year": 1996,
+      "system": "model2",
+      "emulator": "supermodel",
+      "rom": "stcc",
+      "ffb": "native-dev",
+      "versions": [
+        {
+          "id": "remodel",
+          "label": "reModel (Model 2 recomp)",
+          "emulator": "remodel",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "note": "reModel: no wheel force feedback yet (pad rumble only). Supermodel keeps the drive board.",
+          "source": "remodel",
+          "url": "https://github.com/asdfgasfhsn/reModel"
+        }
+      ],
+      "libretro": [
+        "MAME/Sega Touring Car Championship",
+        "MAME/Sega Touring Car Championship (newer)"
+      ]
+    },
+    {
+      "id": "indy500",
+      "title": "Indy 500",
+      "year": 1995,
+      "system": "model2",
+      "emulator": "supermodel",
+      "rom": "indy500",
+      "ffb": "native-dev",
+      "versions": [
+        {
+          "id": "remodel",
+          "label": "reModel (Model 2 recomp)",
+          "emulator": "remodel",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "note": "reModel: no wheel force feedback yet (pad rumble only). Supermodel keeps the drive board.",
+          "source": "remodel",
+          "url": "https://github.com/asdfgasfhsn/reModel"
+        }
+      ],
+      "libretro": [
+        "MAME/INDY 500 Twin (Revision A, Newer)"
+      ]
+    },
+    {
+      "id": "overrev",
+      "title": "Over Rev",
+      "year": 1997,
+      "system": "model2",
+      "emulator": "supermodel",
+      "rom": "overrev",
+      "ffb": "native-dev",
+      "versions": [
+        {
+          "id": "remodel",
+          "label": "reModel (Model 2 recomp)",
+          "emulator": "remodel",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "note": "reModel: no wheel force feedback yet (pad rumble only). Supermodel keeps the drive board.",
+          "source": "remodel",
+          "url": "https://github.com/asdfgasfhsn/reModel"
+        }
+      ],
+      "libretro": [
+        "MAME/Over Rev (Model 2C, Revision A)"
+      ]
+    },
+    {
+      "id": "dayto2pe_sm",
+      "title": "Daytona USA 2: Power Edition",
+      "year": 1998,
+      "system": "model3",
+      "emulator": "supermodel",
+      "rom": "dayto2pe",
+      "ffb": "native",
+      "versions": [
+        {
+          "id": "wanszai",
+          "label": "Daytona USA 2 port (wanszai)",
+          "exe": "PC/DaytonaUSA2/daytona2.exe",
+          "args": [],
+          "ffb": "port",
+          "url": "https://github.com/wanszai/DaytonaUSA2",
+          "note": "Native port with wheel and force feedback; the ROM zips sit beside the exe.",
+          "source": "daytona2-port"
+        }
+      ]
+    },
+    {
+      "id": "srally2",
+      "title": "Sega Rally 2",
+      "year": 1998,
+      "system": "model3",
+      "emulator": "supermodel",
+      "rom": "srally2",
+      "ffb": "native",
+      "builds": {
+        "supermodel-ffb": {
+          "ffb": "enhanced",
+          "extra_args": [
+            "-ffb-enhanced-plus"
+          ],
+          "note": "ENHANCED PLUS force feedback. Plain ENHANCED: make extra_args []. Drive board alone: [\"-no-ffb-enhanced\"]."
+        }
+      },
+      "versions": [
+        {
+          "id": "native",
+          "label": "Sega Rally 2 Native (snicolast)",
+          "exe": "PC/NicoLauncher/projects/segarally2/SegaRally2.exe",
+          "args": [],
+          "ffb": "port",
+          "url": "https://github.com/snicolast/SegaRally2Native",
+          "note": "Built from source by NicoLauncher, which installs and updates it. Force feedback: ARCADE, ENHANCED or ENHANCED PLUS in its own menu.",
+          "source": "segarally2-native"
+        }
+      ]
+    },
+    {
+      "id": "scud",
+      "title": "Scud Race",
+      "year": 1996,
+      "system": "model3",
+      "emulator": "supermodel",
+      "rom": "scud",
+      "ffb": "native",
+      "builds": {
+        "supermodel-ffb": {
+          "ffb": "enhanced",
+          "extra_args": [
+            "-ffb-scud-enhanced"
+          ],
+          "note": "ENHANCED force feedback: drift pull, hits, scrapes, surfaces. Drive board alone: make extra_args [\"-no-ffb-scud-enhanced\"]."
+        }
+      },
+      "versions": [
+        {
+          "id": "wanszai",
+          "label": "Scud Race port (wanszai)",
+          "exe": "PC/ScudRace/scudrace.exe",
+          "args": [],
+          "ffb": "port",
+          "url": "https://github.com/wanszai/Scud-Race",
+          "note": "Native port with wheel and force feedback; the ROM zips sit beside the exe.",
+          "source": "scud-port"
+        }
+      ]
+    },
+    {
+      "id": "scudplus",
+      "title": "Scud Race Plus",
+      "year": 1997,
+      "system": "model3",
+      "emulator": "supermodel",
+      "rom": "scudplus",
+      "ffb": "native"
+    },
+    {
+      "id": "lemans24",
+      "title": "Le Mans 24",
+      "year": 1997,
+      "system": "model3",
+      "emulator": "supermodel",
+      "rom": "lemans24",
+      "ffb": "native"
+    },
+    {
+      "id": "eca",
+      "title": "Emergency Call Ambulance",
+      "year": 1999,
+      "system": "model3",
+      "emulator": "supermodel",
+      "rom": "eca",
+      "ffb": "native",
+      "versions": [
+        {
+          "id": "recomp",
+          "label": "ECA recomp (thefixinhixon)",
+          "exe": "PC/eca/eca.exe",
+          "args": [
+            "{exe_dir}/ROMs/eca.zip",
+            "-fullscreen",
+            "-force-feedback"
+          ],
+          "ffb": "native",
+          "url": "https://github.com/thefixinhixon/emergency-call-ambulance-recomp",
+          "note": "Built on Supermodel (the prebuilt one runs the game on its interpreter). Settings: run eca.exe on its own for its launcher.",
+          "source": "eca-recomp"
+        }
+      ]
+    },
+    {
+      "id": "dirtdvls",
+      "title": "Dirt Devils",
+      "year": 1998,
+      "system": "model3",
+      "emulator": "supermodel",
+      "rom": "dirtdvls",
+      "ffb": "native"
+    },
+    {
+      "id": "f355",
+      "title": "Ferrari F355 Challenge",
+      "year": 1999,
+      "system": "naomi",
+      "emulator": "flycast",
+      "rom": "f355",
+      "ffb": "native",
+      "note": "Triple screen: set Multiboard in Flycast's settings; the launcher starts the main board.",
+      "libretro": [
+        "Sega_-_Naomi/Ferrari F355 Challenge (deluxe, no link)",
+        "MAME/Ferrari F355 Challenge (deluxe, no link)"
+      ]
+    },
+    {
+      "id": "maxspeed",
+      "title": "Maximum Speed",
+      "year": 2003,
+      "system": "naomi",
+      "emulator": "flycast",
+      "rom": "maxspeed",
+      "ffb": "native",
+      "note": "Atomiswave. Runs in Flycast in place of Demul.",
+      "libretro": [
+        "Atomiswave/Maximum Speed"
+      ]
+    },
+    {
+      "id": "ftspeed",
+      "title": "Faster Than Speed",
+      "year": 2004,
+      "system": "naomi",
+      "emulator": "flycast",
+      "rom": "ftspeed",
+      "ffb": "native",
+      "note": "Atomiswave. Runs in Flycast in place of Demul.",
+      "libretro": [
+        "Atomiswave/Faster Than Speed"
+      ]
+    },
+    {
+      "id": "crzytaxi",
+      "title": "Crazy Taxi",
+      "year": 1999,
+      "system": "naomi",
+      "emulator": "flycast",
+      "rom": "crzytaxi",
+      "ffb": "none",
+      "libretro": [
+        "Sega_-_Naomi/Crazy Taxi",
+        "MAME/Crazy Taxi"
+      ],
+      "note": "The Naomi arcade original. No force feedback in Flycast for this game.",
+      "spring": 35
+    },
+    {
+      "id": "acedrive",
+      "title": "Ace Driver",
+      "year": 1994,
+      "system": "mame",
+      "emulator": "mame-ffb",
+      "rom": "acedrive",
+      "ffb": "mame-ffb",
+      "libretro": [
+        "MAME/Ace Driver (Rev. AD2, World)"
+      ],
+      "versions": [
+        {
+          "id": "namco22",
+          "label": "namco22-decompile (spacestate1)",
+          "exe": "PC/namco22-decompile/AceDriver.exe",
+          "args": [
+            "--fullscreen"
+          ],
+          "ffb": "port",
+          "url": "https://github.com/spacestate1/namco22-decompile",
+          "note": "Decompiled. Wheel force feedback (Esc > Controls: strength and direction).",
+          "source": "namco22"
+        }
+      ]
+    },
+    {
+      "id": "victlap",
+      "title": "Ace Driver: Victory Lap",
+      "year": 1996,
+      "system": "mame",
+      "emulator": "mame-ffb",
+      "rom": "victlap",
+      "ffb": "mame-ffb",
+      "libretro": [
+        "MAME/Ace Driver_ Victory Lap (Rev. ADV2, World)"
+      ]
+    },
+    {
+      "id": "crusnusa",
+      "title": "Cruis'n USA",
+      "year": 1994,
+      "system": "mame",
+      "emulator": "mame-ffb",
+      "rom": "crusnusa",
+      "ffb": "mame-ffb",
+      "note": "First run asks you to calibrate: centre, full left, full right, gas, brake, each confirmed with Enter (F2).",
+      "libretro": [
+        "MAME/Cruis'n USA (rev L4.1)"
+      ],
+      "versions": [
+        {
+          "id": "midv",
+          "label": "MidV Recomp (Endprodukt)",
+          "exe": "PC/MidV Recomp/cruisn_usa.exe",
+          "args": [
+            "--play"
+          ],
+          "ffb": "port",
+          "url": "https://github.com/Endprodukt/midv-recomp",
+          "note": "Recompiled from the ROM. Force feedback: Vanilla (the arcade's own force) or Modern; P opens its options in game.",
+          "source": "midv-recomp"
+        }
+      ]
+    },
+    {
+      "id": "crusnwld",
+      "title": "Cruis'n World",
+      "year": 1996,
+      "system": "mame",
+      "emulator": "mame-ffb",
+      "rom": "crusnwld",
+      "ffb": "mame-ffb",
+      "note": "First run asks you to calibrate: centre, full left, full right, gas, brake, each confirmed with Enter (F2).",
+      "libretro": [
+        "MAME/Cruis'n World (v2.3)"
+      ]
+    },
+    {
+      "id": "calspeed",
+      "title": "California Speed",
+      "year": 1996,
+      "system": "mame",
+      "emulator": "mame-ffb",
+      "rom": "calspeed",
+      "ffb": "mame-ffb",
+      "note": "Its hard disk image is in mame/calspeed/calspeed.chd, where MAME looks for it.",
+      "libretro": [
+        "MAME/California Speed"
+      ]
+    },
+    {
+      "id": "cischeat",
+      "title": "Cisco Heat",
+      "year": 1990,
+      "system": "mame",
+      "emulator": "mame-ffb",
+      "rom": "cischeat",
+      "ffb": "mame-ffb",
+      "libretro": [
+        "MAME/Cisco Heat"
+      ]
+    },
+    {
+      "id": "slipstrm",
+      "title": "Slip Stream",
+      "year": 1995,
+      "system": "mame",
+      "emulator": "mame",
+      "rom": "slipstrm",
+      "ffb": "none",
+      "libretro": [
+        "MAME/Slip Stream (Brazil 950515)"
+      ],
+      "note": "Sega System 32, on the full MAME: its driver sends no wheel motor signal, so there is no force feedback.",
+      "spring": 50
+    },
+    {
+      "id": "ridgerac",
+      "title": "Ridge Racer",
+      "year": 1993,
+      "system": "mame",
+      "emulator": "mame-ffb",
+      "rom": "ridgerac",
+      "ffb": "spring",
+      "note": "MAME doesn't produce this game's motor command, so you get a centring spring.",
+      "versions": [
+        {
+          "id": "rrc",
+          "label": "Ridge Racer Collection (wanszai)",
+          "exe": "PC/Ridge Racer Collection/RRC.exe",
+          "args": [],
+          "ffb": "port",
+          "url": "https://github.com/wanszai/Ridge-Racer-Collection",
+          "note": "Ridge Racer, Ridge Racer 2 and Rave Racer in one port: pick the game in its menu.",
+          "source": "rrc-port"
+        }
+      ],
+      "libretro": [
+        "MAME/Ridge Racer (Rev. RR2, World)"
+      ]
+    },
+    {
+      "id": "raverace",
+      "title": "Rave Racer",
+      "year": 1995,
+      "system": "mame",
+      "emulator": "mame-ffb",
+      "rom": "raverace",
+      "ffb": "spring",
+      "note": "MAME doesn't produce this game's motor command, so you get a centring spring.",
+      "versions": [
+        {
+          "id": "rrc",
+          "label": "Ridge Racer Collection (wanszai)",
+          "exe": "PC/Ridge Racer Collection/RRC.exe",
+          "args": [],
+          "ffb": "port",
+          "url": "https://github.com/wanszai/Ridge-Racer-Collection",
+          "note": "Ridge Racer, Ridge Racer 2 and Rave Racer in one port: pick the game in its menu.",
+          "source": "rrc-port"
+        },
+        {
+          "id": "namco22",
+          "label": "namco22-decompile (spacestate1)",
+          "exe": "PC/namco22-decompile/RaveRacer.exe",
+          "args": [
+            "--fullscreen"
+          ],
+          "ffb": "port",
+          "url": "https://github.com/spacestate1/namco22-decompile",
+          "note": "Decompiled. Wheel force feedback, online play for up to 8. Esc: menu (free play, controls, FFB strength).",
+          "source": "namco22"
+        }
+      ],
+      "libretro": [
+        "MAME/Rave Racer (Rev. RV2, World)"
+      ]
+    },
+    {
+      "id": "dirtdash",
+      "title": "Dirt Dash",
+      "year": 1995,
+      "system": "mame",
+      "exe": "PC/namco22-decompile/DirtDash.exe",
+      "args": [
+        "--fullscreen"
+      ],
+      "ffb": "port",
+      "version_label": "namco22-decompile (spacestate1)",
+      "source": "namco22",
+      "url": "https://github.com/spacestate1/namco22-decompile",
+      "libretro": [
+        "MAME/Dirt Dash (World, DT2 Ver.A)",
+        "MAME/Dirt Dash (Rev. DT2 Ver.A, World)",
+        "MAME/Dirt Dash (World, DT2 Ver.B)"
+      ],
+      "note": "Decompiled: all five stages, wheel force feedback, optional no time limit. Needs dirtdasha.zip (the DT2 Ver.A program files) beside dirtdash.zip in its roms folder.",
+      "versions": [
+        {
+          "id": "mame",
+          "label": "MAME (FFB build)",
+          "emulator": "mame-ffb",
+          "rom": "dirtdash",
+          "ffb": "spring",
+          "exe": null,
+          "args": null,
+          "url": null,
+          "source": null,
+          "note": "A centring spring only."
+        }
+      ]
+    },
+    {
+      "id": "mkgp2",
+      "title": "Mario Kart Arcade GP 2",
+      "year": 2007,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "MarioKartGP2.xml",
+      "ffb": "loader",
+      "note": "Triforce, through TeknoParrot's Dolphin. OpenGP, the native port, is the default (Menu > Version to switch).",
+      "versions": [
+        {
+          "id": "opengp",
+          "label": "OpenGP (recomp)",
+          "exe": "PC/OpenGP-windows-x64/OpenGP.exe",
+          "args": [],
+          "ffb": "port",
+          "url": "https://github.com/OpenGP-dev/OpenGP",
+          "note": "Recompiled from your USA disc image. The first Play builds the game (once per version). Force feedback is set on its Controls page.",
+          "source": "opengp"
+        }
+      ],
+      "default": "opengp"
+    },
+    {
+      "id": "fzeroax",
+      "title": "F-Zero AX",
+      "year": 2003,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "FZeroAX.xml",
+      "ffb": "none",
+      "note": "Triforce, through TeknoParrot's Dolphin. No force feedback: the game drives its wheel's servo, which no emulator passes to a PC wheel yet."
+    },
+    {
+      "id": "wmmt3dxp",
+      "title": "Wangan Midnight Maximum Tune 3DX+",
+      "year": 2010,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "WMMT3DXP.xml",
+      "ffb": "loader",
+      "note": "Namco N2 (Linux), run through TeknoParrot's ElfLoader2.",
+      "versions": [
+        {
+          "id": "super3dx",
+          "label": "Super3DX+ (smolderyguest)",
+          "exe": "PC/Super3DXPlus/Super3DXPlus-JP/super3dx.exe",
+          "args": [],
+          "ffb": "port",
+          "url": "https://github.com/smolderyguest/Super3DXPlus",
+          "note": "Native port built from your TeknoParrot copy by its setup.bat (an hour the first time). Basic wheel force feedback.",
+          "source": "super3dxplus"
+        }
+      ]
+    },
+    {
+      "id": "wmmt5dxp",
+      "title": "Wangan Midnight Maximum Tune 5DX+",
+      "year": 2017,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "WMMT5DXPlus.xml",
+      "ffb": "loader"
+    },
+    {
+      "id": "wmmt6rr",
+      "title": "Wangan Midnight Maximum Tune 6RR",
+      "year": 2022,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "WMMT6RR.xml",
+      "ffb": "loader"
+    },
+    {
+      "id": "id4exp",
+      "title": "Initial D Arcade Stage 4 (Export)",
+      "year": 2008,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "ID4ExpElf2.xml",
+      "ffb": "loader",
+      "note": "Sega Lindbergh (Linux), run through TeknoParrot's ElfLoader2."
+    },
+    {
+      "id": "id6aa",
+      "title": "Initial D Arcade Stage 6 AA",
+      "year": 2011,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "ID6.xml",
+      "ffb": "loader"
+    },
+    {
+      "id": "id8",
+      "title": "Initial D Arcade Stage 8 Infinity",
+      "year": 2014,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "ID8.xml",
+      "ffb": "loader"
+    },
+    {
+      "id": "bg4",
+      "title": "Battle Gear 4 Tuned",
+      "year": 2007,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "BattleGear4Tuned.xml",
+      "ffb": "loader"
+    },
+    {
+      "id": "srally3",
+      "title": "Sega Rally 3",
+      "year": 2008,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "SR3.xml",
+      "ffb": "loader",
+      "note": "Also runs in Ultra Loader, but it can't be started on a game from the command line."
+    },
+    {
+      "id": "chasehq2",
+      "title": "Chase H.Q. 2",
+      "year": 2007,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "ChaseHQ2.xml",
+      "ffb": "loader"
+    },
+    {
+      "id": "gticlub",
+      "title": "GTI Club: Supermini Festa!",
+      "year": 2008,
+      "system": "teknoparrot",
+      "emulator": "teknoparrot",
+      "rom": "GtiClub3.xml",
+      "ffb": "loader"
+    },
+    {
+      "id": "vr",
+      "title": "Virtua Racing",
+      "year": 1992,
+      "system": "pc",
+      "exe": "PC/VirtuaRacing/vr.exe",
+      "args": [],
+      "ffb": "port",
+      "version_label": "Virtua Racing port (wanszai)",
+      "source": "vr-port",
+      "url": "https://github.com/wanszai/Virtua-Racing---XBOXONE-Windows",
+      "note": "Native port. For a wheel: Controller Options, switch from Controller to Wheel.",
+      "libretro": [
+        "MAME/Virtua Racing"
+      ]
+    },
+    {
+      "id": "ridgera2",
+      "title": "Ridge Racer 2",
+      "year": 1994,
+      "system": "pc",
+      "exe": "PC/Ridge Racer Collection/RRC.exe",
+      "args": [],
+      "ffb": "port",
+      "version_label": "Ridge Racer Collection (wanszai)",
+      "source": "rrc-port",
+      "url": "https://github.com/wanszai/Ridge-Racer-Collection",
+      "note": "Ridge Racer, Ridge Racer 2 and Rave Racer in one port: pick the game in its menu.",
+      "libretro": [
+        "MAME/Ridge Racer 2 (Rev. RRS1 Ver.B, Japan)"
+      ],
+      "versions": [
+        {
+          "id": "namco22",
+          "label": "namco22-decompile (spacestate1)",
+          "exe": "PC/namco22-decompile/RidgeRacer2.exe",
+          "args": [
+            "--fullscreen"
+          ],
+          "ffb": "none",
+          "url": "https://github.com/spacestate1/namco22-decompile",
+          "note": "Decompiled; widescreen. Force feedback is not done yet in this port.",
+          "source": "namco22"
+        },
+        {
+          "id": "mame",
+          "label": "MAME (FFB build)",
+          "emulator": "mame-ffb",
+          "rom": "ridgera2",
+          "ffb": "spring",
+          "exe": null,
+          "args": null,
+          "url": null,
+          "source": null,
+          "note": "A centring spring only (MAME doesn't produce the motor command)."
+        }
+      ]
+    },
+    {
+      "id": "motoxgo",
+      "title": "Motocross Go!",
+      "year": 1997,
+      "system": "pc",
+      "exe": "PC/namco22-decompile/MotocrossGo.exe",
+      "args": [
+        "--fullscreen"
+      ],
+      "ffb": "port",
+      "version_label": "namco22-decompile (spacestate1)",
+      "source": "namco22",
+      "url": "https://github.com/spacestate1/namco22-decompile",
+      "note": "Decompiled (MAME can't play it). A wheel works; a force feedback wheel gets the handlebar motor (Esc > Controls)."
+    },
+    {
+      "id": "or2006",
+      "title": "OutRun 2006: Coast 2 Coast",
+      "year": 2006,
+      "system": "pc",
+      "exe": "PC/OutRunLauncher/OutRunLauncher.exe",
+      "args": [
+        "--game",
+        "{launcher_dir}/PC/OutRun2006 Coast 2 Coast",
+        "--no-window"
+      ],
+      "ffb": "port",
+      "version_label": "OutRun 2006 launcher (rea)",
+      "source": "outrun-launcher",
+      "url": "https://github.com/akitaonrails/rea-outrun-2006",
+      "note": "Plays from its own copy of your game folder (PC/OutRun2006 Coast 2 Coast, only read), with its bundled tweaks. The first start copies the game. The game makes no force feedback of its own.",
+      "versions": [
+        {
+          "id": "multi",
+          "label": "C2C Multi Input (hyp36rmax)",
+          "exe": "PC/OutRun2006 Coast 2 Coast/OR2006C2C.exe",
+          "args": [],
+          "ffb": "port",
+          "url": "https://github.com/hyp36rmax/multi-device-input",
+          "note": "Your game folder as it is, with C2C Multi Input: wheel force feedback (HYP36R Force 2.0).",
+          "source": "outrun-multi-input"
+        }
+      ]
+    },
+    {
+      "id": "ct3",
+      "title": "Crazy Taxi 3: High Roller",
+      "year": 2004,
+      "system": "pc",
+      "exe": "PC/Crazy Taxi 3/CT3.exe",
+      "args": [],
+      "ffb": "vibration",
+      "version_label": "PC version (with fixes)",
+      "note": "The PC version (2004) with taxipatch. The game sends one DirectInput effect, a shake; it has no centring, so the launcher adds its spring 10 s after the start, if the game hasn't taken the wheel's force feedback for itself.",
+      "spring": 35
+    },
+    {
+      "id": "initd3",
+      "title": "Initial D Arcade Stage 3",
+      "year": 2004,
+      "system": "pc",
+      "exe": "PC/Initial-D-Arcade-Stage-3-Reimagined/Initial D Arcade Stage 3 Reimagined.exe",
+      "args": [],
+      "version_label": "Reimagined (distilledorion)",
+      "ffb": "port",
+      "source": "initd3-reimagined",
+      "url": "https://github.com/distilledorion-sketch/Initial-D-Arcade-Stage-3-Reimagined",
+      "note": "A fan rebuild on your Japanese Rev C disc (in its rom folder), with online battles and community times. Wheels get the original steering force and damping (Options > Steering & Wheel). Extra courses: Menu > Install new mods; pick them under Mods in Time Attack.",
+      "libretro": [
+        "Sega_-_Naomi_2/Initial D Arcade Stage Ver. 3 (Japan, Rev C) (GDS-0032C)",
+        "Sega_-_Naomi_2/Initial D Arcade Stage Ver. 3 (Export) (GDS-0033)"
+      ]
+    },
+    {
+      "id": "rush",
+      "title": "San Francisco Rush: The Rock",
+      "year": 1997,
+      "system": "pc",
+      "exe": "PC/ProjectR/bin/project-r.exe",
+      "args": [
+        "--rtr"
+      ],
+      "ffb": "port",
+      "url": "https://t3hd0gg.com/project-r/",
+      "note": "Native port. Wheel and pedals: System Settings > Input (no keyboard). Needs the game's own assets the first time.",
+      "libretro": [
+        "MAME/San Francisco Rush"
+      ],
+      "source": "projectr",
+      "version_label": "ProjectR (T3hD0gg)"
+    },
+    {
+      "id": "rush2049",
+      "title": "San Francisco Rush 2049",
+      "year": 1999,
+      "system": "pc",
+      "exe": "PC/ProjectR/bin/project-r.exe",
+      "args": [
+        "--2049"
+      ],
+      "ffb": "port",
+      "url": "https://t3hd0gg.com/project-r/",
+      "note": "Native port. Wheel and pedals: System Settings > Input (no keyboard). Needs the game's own assets the first time.",
+      "libretro": [
+        "MAME/San Francisco Rush 2049"
+      ],
+      "source": "projectr",
+      "version_label": "ProjectR (T3hD0gg)"
+    }
+  ],
+  "_updates_help": "Checked at each start (settings.check_updates). 'mode': 'auto' installs a new GitHub release by itself (the emulators); 'ask' only tells you, and the Menu has Update / Install buttons (the ports). A release is laid over 'dir': files matching 'keep' are never overwritten once there ('merge_ini' ones get new settings added, yours kept), 'skip' ones are not copied, replaced files go to Updates/backup first, and 'needs' copies your ROMs in after a fresh install. 'exe' tells it is installed (and dates a copy found with no record). 'kind': 'nicolauncher' (Sega Rally 2 Native: its installed commit vs GitHub; NicoLauncher does the install) or 'git' (the Daytona recomp: git pull and its setup.ps1, in a window of its own). 'only_if_installed': installed by hand, never from the Menu. The release each one is on is in updates.json.",
+  "updates": [
+    {
+      "id": "supermodel-ffb",
+      "name": "Supermodel FFB build",
+      "repo": "antonioneves69/Supermodel",
+      "asset": "windows\\.zip$",
+      "dir": "Emulators/Supermodel-FFB",
+      "keep": [
+        "Config/Supermodel.ini",
+        "NVRAM/",
+        "Saves/",
+        "ROMs/",
+        "*.log"
+      ],
+      "merge_ini": [
+        "Config/Supermodel.ini"
+      ],
+      "skip": [
+        "*.cmd"
+      ],
+      "url": "https://github.com/antonioneves69/Supermodel"
+    },
+    {
+      "id": "flycast",
+      "name": "Flycast",
+      "repo": "flyinghead/flycast",
+      "asset": "^flycast-win64-.*\\.zip$",
+      "dir": "Emulators/Flycast",
+      "keep": [
+        "emu.cfg",
+        "data/",
+        "bios/",
+        "mappings/"
+      ]
+    },
+    {
+      "id": "daytona2-port",
+      "name": "Daytona USA 2 port",
+      "repo": "wanszai/DaytonaUSA2",
+      "asset": "(?i)-pc\\.zip$",
+      "dir": "PC/DaytonaUSA2",
+      "keep": [
+        "*.ini",
+        "*.cfg",
+        "*.nv",
+        "*.rec",
+        "*.zip",
+        "save/",
+        "saves/",
+        "nvram/",
+        "roms/"
+      ],
+      "mode": "ask",
+      "exe": "daytona2.exe",
+      "needs": [
+        {
+          "from": "ROMs/model3/dayto2pe.zip",
+          "to": "dayto2pe.zip"
+        },
+        {
+          "from": "ROMs/model3/daytona2.zip",
+          "to": "daytona2.zip"
+        }
+      ]
+    },
+    {
+      "id": "scud-port",
+      "name": "Scud Race port",
+      "repo": "wanszai/Scud-Race",
+      "asset": "(?i)pc\\.zip$",
+      "dir": "PC/ScudRace",
+      "mode": "ask",
+      "exe": "scudrace.exe",
+      "keep": [
+        "*.ini",
+        "*.cfg",
+        "*.nv",
+        "*.rec",
+        "*.zip",
+        "save/",
+        "saves/",
+        "nvram/",
+        "roms/"
+      ],
+      "needs": [
+        {
+          "from": "ROMs/model3/scud.zip",
+          "to": "scud.zip"
+        },
+        {
+          "from": "ROMs/model3/dayto2pe.zip",
+          "to": "dayto2pe.zip"
+        }
+      ]
+    },
+    {
+      "id": "segarally-port",
+      "name": "Sega Rally port",
+      "repo": "wanszai/Sega-Rally-Championship-1995",
+      "asset": "(?i)-pc-.*\\.zip$",
+      "dir": "PC/SegaRally",
+      "mode": "ask",
+      "exe": "srally_pc.exe",
+      "keep": [
+        "*.ini",
+        "*.cfg",
+        "*.nv",
+        "*.rec",
+        "*.zip",
+        "save/",
+        "saves/",
+        "nvram/",
+        "roms/"
+      ],
+      "needs": [
+        {
+          "from": "ROMs/model2/srallyc.zip",
+          "to": "srallyc.zip"
+        }
+      ]
+    },
+    {
+      "id": "rrc-port",
+      "name": "Ridge Racer Collection",
+      "repo": "wanszai/Ridge-Racer-Collection",
+      "asset": "(?i)collectionpc_.*\\.zip$",
+      "dir": "PC/Ridge Racer Collection",
+      "mode": "ask",
+      "exe": "RRC.exe",
+      "keep": [
+        "*.ini",
+        "*.cfg",
+        "*.nv",
+        "*.rec",
+        "*.zip",
+        "save/",
+        "saves/",
+        "nvram/",
+        "roms/"
+      ],
+      "needs": [
+        {
+          "from": "ROMs/mame/ridgerac.zip",
+          "to": "roms/ridgerac.zip"
+        },
+        {
+          "from": "ROMs/mame/raverace.zip",
+          "to": "roms/raverace.zip"
+        }
+      ]
+    },
+    {
+      "id": "vr-port",
+      "name": "Virtua Racing port",
+      "repo": "wanszai/Virtua-Racing---XBOXONE-Windows",
+      "asset": "(?i)^pc-virtuaracing.*\\.zip$",
+      "dir": "PC/VirtuaRacing",
+      "mode": "ask",
+      "exe": "vr.exe",
+      "keep": [
+        "*.ini",
+        "*.cfg",
+        "*.nv",
+        "*.rec",
+        "*.zip",
+        "save/",
+        "saves/",
+        "nvram/",
+        "roms/"
+      ]
+    },
+    {
+      "id": "outrun-launcher",
+      "name": "OutRun 2006 launcher",
+      "repo": "akitaonrails/rea-outrun-2006",
+      "asset": "^OutRunLauncher-v[\\d.]+\\.zip$",
+      "dir": "PC/OutRunLauncher",
+      "mode": "ask",
+      "exe": "OutRunLauncher.exe",
+      "keep": [
+        "portable.txt",
+        "*.ini",
+        "*.toml",
+        "*.json",
+        "save/",
+        "saves/",
+        "data/",
+        "config/"
+      ]
+    },
+    {
+      "id": "outrun-multi-input",
+      "name": "OutRun 2006 C2C Multi Input",
+      "repo": "hyp36rmax/multi-device-input",
+      "asset": "(?i)multi-input.*\\.zip$",
+      "dir": "PC/OutRun2006 Coast 2 Coast",
+      "only_if_installed": true,
+      "strip_top_folder": false,
+      "keep": [
+        "*.ini"
+      ],
+      "merge_ini": [
+        "OutRun2006Tweaks.ini"
+      ],
+      "mode": "ask",
+      "exe": "OR2006C2C.exe"
+    },
+    {
+      "id": "opengp",
+      "name": "OpenGP",
+      "repo": "OpenGP-dev/OpenGP",
+      "asset": "windows-x64\\.zip$",
+      "dir": "PC/OpenGP-windows-x64",
+      "keep": [
+        "ISO/",
+        "*.iso",
+        "*.gcm",
+        "user/",
+        "build/",
+        "*.ini"
+      ],
+      "skip": [
+        "sdk/"
+      ],
+      "mode": "ask",
+      "exe": "OpenGP.exe"
+    },
+    {
+      "id": "segarally2-native",
+      "name": "Sega Rally 2 Native",
+      "kind": "build",
+      "repo": "snicolast/SegaRally2Native",
+      "dir": "PC/NicoLauncher/projects/segarally2",
+      "version_file": "save/update/version.txt",
+      "launcher": "PC/NicoLauncher/NicoLauncher.exe",
+      "mode": "ask"
+    },
+    {
+      "id": "daytona-recomp",
+      "name": "Daytona USA recomp",
+      "kind": "git",
+      "repo": "alphanu1/daytona-arcade-recomp",
+      "dir": "PC/daytona-arcade-recomp",
+      "mode": "ask",
+      "needs": [
+        {
+          "from": "ROMs/model2/daytona.zip",
+          "to": "roms/daytona.zip"
+        }
+      ],
+      "setup": [
+        "&",
+        ".\\setup.ps1"
+      ]
+    },
+    {
+      "id": "remodel",
+      "name": "reModel",
+      "repo": "asdfgasfhsn/reModel",
+      "asset": "windows-msvc\\.zip$",
+      "dir": "Emulators/reModel",
+      "mode": "ask",
+      "exe": "remodel-play.exe",
+      "keep": [
+        "rom/",
+        "*.toml",
+        "*.ini",
+        "save/",
+        "saves/",
+        "nvram/",
+        "user/"
+      ],
+      "needs": [
+        {
+          "from": "ROMs/model2/daytona.zip",
+          "to": "rom/daytona.zip"
+        },
+        {
+          "from": "ROMs/model2/srallyc.zip",
+          "to": "rom/srallyc.zip"
+        },
+        {
+          "from": "ROMs/model2/stcc.zip",
+          "to": "rom/stcc.zip"
+        },
+        {
+          "from": "ROMs/model2/indy500.zip",
+          "to": "rom/indy500.zip"
+        },
+        {
+          "from": "ROMs/model2/overrev.zip",
+          "to": "rom/overrev.zip"
+        }
+      ]
+    },
+    {
+      "id": "namco22",
+      "name": "namco22-decompile",
+      "repo": "spacestate1/namco22-decompile",
+      "asset": "^windows-release-.*\\.zip$",
+      "dir": "PC/namco22-decompile",
+      "mode": "ask",
+      "exe": "RaveRacer.exe",
+      "keep": [
+        "*.ini",
+        "*.cfg",
+        "*.nv",
+        "*.rec",
+        "*.zip",
+        "save/",
+        "saves/",
+        "nvram/",
+        "roms/",
+        "*.log",
+        "*.txt"
+      ]
+    },
+    {
+      "id": "eca-recomp",
+      "name": "ECA recomp",
+      "repo": "thefixinhixon/emergency-call-ambulance-recomp",
+      "asset": "windows-x86_64\\.zip$",
+      "dir": "PC/eca",
+      "mode": "ask",
+      "exe": "eca.exe",
+      "keep": [
+        "ROMs/",
+        "rom/",
+        "NVRAM/",
+        "Saves/",
+        "Config/Supermodel.ini",
+        "*.log",
+        "textures/"
+      ],
+      "merge_ini": [
+        "Config/Supermodel.ini"
+      ],
+      "needs": [
+        {
+          "from": "ROMs/model3/eca.zip",
+          "to": "ROMs/eca.zip"
+        }
+      ]
+    },
+    {
+      "id": "midv-recomp",
+      "name": "MidV Recomp",
+      "repo": "Endprodukt/midv-recomp",
+      "asset": "(?i)windows\\.zip$",
+      "dir": "PC/MidV Recomp",
+      "mode": "ask",
+      "exe": "cruisn_usa.exe",
+      "keep": [
+        "*.ini",
+        "*.nv",
+        "*.zip",
+        "*.bak",
+        "textures/"
+      ],
+      "needs": [
+        {
+          "from": "ROMs/mame/crusnusa.zip",
+          "to": "crusnusa.zip"
+        }
+      ]
+    },
+    {
+      "id": "super3dxplus",
+      "name": "Super3DX+",
+      "kind": "build",
+      "repo": "smolderyguest/Super3DXPlus",
+      "dir": "PC/Super3DXPlus",
+      "version_file": ".super3dx/update.json",
+      "version_key": "commit",
+      "launcher": "PC/Super3DXPlus/setup.bat",
+      "mode": "ask"
+    },
+    {
+      "id": "projectr",
+      "name": "ProjectR",
+      "kind": "web",
+      "repo": "t3hd0gg/project-r",
+      "dir": "PC/ProjectR",
+      "mode": "ask",
+      "exe": "bin/project-r.exe",
+      "page": "https://t3hd0gg.com/project-r/",
+      "page_regex": "project-r-(\\d+\\.\\d+(?:\\.\\d+)?)-windows",
+      "version_file": "share/doc/README.txt",
+      "version_regex": "Release (\\d+\\.\\d+(?:\\.\\d+)?) includes"
+    },
+    {
+      "id": "initd3-reimagined",
+      "name": "Initial D 3 Reimagined",
+      "kind": "release",
+      "mode": "ask",
+      "repo": "distilledorion-sketch/Initial-D-Arcade-Stage-3-Reimagined",
+      "dir": "PC/Initial-D-Arcade-Stage-3-Reimagined",
+      "asset": "-Windows-x64\\.zip$",
+      "exe": "Initial D Arcade Stage 3 Reimagined.exe",
+      "only_if_installed": true,
+      "version_file": "InitialDUnity_Data/GameSetup/package-version.txt",
+      "self_update": "In the game, choose Update: it downloads only the changed files",
+      "mods": {
+        "dir": "Mods/Maps",
+        "asset": "^Initial-D-Track-(.+)\\.zip$",
+        "gamebanana": 26479
+      }
+    }
+  ]
+}

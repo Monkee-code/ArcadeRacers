@@ -1,0 +1,782 @@
+diff --git a/Source/Core/Core/CMakeLists.txt b/Source/Core/Core/CMakeLists.txt
+index 93102fa..4476ce1 100644
+--- a/Source/Core/Core/CMakeLists.txt
++++ b/Source/Core/Core/CMakeLists.txt
+@@ -309,6 +309,8 @@ add_library(core
+   HW/Triforce/MarioKartGP.h
+   HW/Triforce/SerialDevice.cpp
+   HW/Triforce/SerialDevice.h
++  HW/Triforce/WheelForceFeedback.cpp
++  HW/Triforce/WheelForceFeedback.h
+   HW/Triforce/Touchscreen.cpp
+   HW/Triforce/Touchscreen.h
+   HW/VideoInterface.cpp
+diff --git a/Source/Core/Core/Config/MainSettings.cpp b/Source/Core/Core/Config/MainSettings.cpp
+index b25f614..bab5a0c 100644
+--- a/Source/Core/Core/Config/MainSettings.cpp
++++ b/Source/Core/Core/Config/MainSettings.cpp
+@@ -710,6 +710,15 @@ static std::string GetDefaultTriforceIPRedirections()
+ const Info<std::string> MAIN_TRIFORCE_IP_REDIRECTIONS{
+     {System::Main, "Core", "TriforceIPRedirections"}, GetDefaultTriforceIPRedirections()};
+ 
++// Main.Triforce
++
++const Info<bool> MAIN_TRIFORCE_FFB_ENABLE{{System::Main, "Triforce", "FFBEnable"}, true};
++const Info<int> MAIN_TRIFORCE_FFB_GAIN{{System::Main, "Triforce", "FFBGain"}, 100};
++const Info<std::string> MAIN_TRIFORCE_FFB_MODE{{System::Main, "Triforce", "FFBMode"}, "spring"};
++const Info<bool> MAIN_TRIFORCE_FFB_INVERT{{System::Main, "Triforce", "FFBInvert"}, false};
++const Info<std::string> MAIN_TRIFORCE_FFB_DEVICE{{System::Main, "Triforce", "FFBDevice"}, ""};
++const Info<bool> MAIN_TRIFORCE_FFB_LOG{{System::Main, "Triforce", "FFBLog"}, false};
++
+ // Main.WiimoteAudioRouting
+ 
+ const Info<bool> MAIN_WIIMOTE_AUDIO_ROUTING_ENABLED{
+diff --git a/Source/Core/Core/Config/MainSettings.h b/Source/Core/Core/Config/MainSettings.h
+index 6317a2a..dc160c4 100644
+--- a/Source/Core/Core/Config/MainSettings.h
++++ b/Source/Core/Core/Config/MainSettings.h
+@@ -397,6 +397,15 @@ extern const std::array<Info<s16>, EMULATED_LOGITECH_MIC_COUNT> MAIN_LOGITECH_MI
+ 
+ extern const Info<std::string> MAIN_TRIFORCE_IP_REDIRECTIONS;
+ 
++// Main.Triforce: force feedback for the F-Zero AX cabinet wheel on a host wheel.
++
++extern const Info<bool> MAIN_TRIFORCE_FFB_ENABLE;
++extern const Info<int> MAIN_TRIFORCE_FFB_GAIN;
++extern const Info<std::string> MAIN_TRIFORCE_FFB_MODE;
++extern const Info<bool> MAIN_TRIFORCE_FFB_INVERT;
++extern const Info<std::string> MAIN_TRIFORCE_FFB_DEVICE;
++extern const Info<bool> MAIN_TRIFORCE_FFB_LOG;
++
+ // Main.WiimoteAudioRouting
+ 
+ static constexpr std::size_t WIIMOTE_SPEAKER_COUNT = 4;
+diff --git a/Source/Core/Core/HW/Triforce/FZeroAX.cpp b/Source/Core/Core/HW/Triforce/FZeroAX.cpp
+index dde1068..413cf14 100644
+--- a/Source/Core/Core/HW/Triforce/FZeroAX.cpp
++++ b/Source/Core/Core/HW/Triforce/FZeroAX.cpp
+@@ -71,6 +71,8 @@ void FZeroAXCommon_IOAdapter::Update()
+     analog_inputs[0] = Common::ExpandValue<u16>(pad_status.stickX, 8);
+   }
+ 
++  m_steering_wheel->SetHostSteering(pad_status.stickX);
++
+   analog_inputs[1] = Common::ExpandValue<u16>(pad_status.stickY, 8);
+ 
+   // Gas
+@@ -212,12 +214,16 @@ void FZeroAXSteeringWheel::Update()
+   }
+ 
+   ConsumeRxBytes(rx_position);
++
++  m_force_feedback.Refresh();
+ }
+ 
+ void FZeroAXSteeringWheel::ProcessRequest(std::span<const u8> request)
+ {
+   DEBUG_LOG_FMT(SERIALINTERFACE_AMBB, "SteeringWheel: Request: {:02x}", fmt::join(request, " "));
+ 
++  m_force_feedback.OnRequest(request);
++
+   // The first byte is XOR'd with 0x80.
+   const u8 cmd = request[0] ^ 0x80u;
+   switch (cmd)
+diff --git a/Source/Core/Core/HW/Triforce/FZeroAX.h b/Source/Core/Core/HW/Triforce/FZeroAX.h
+index 1868833..6634bda 100644
+--- a/Source/Core/Core/HW/Triforce/FZeroAX.h
++++ b/Source/Core/Core/HW/Triforce/FZeroAX.h
+@@ -5,6 +5,7 @@
+ 
+ #include "Core/HW/Triforce/IOPorts.h"
+ #include "Core/HW/Triforce/SerialDevice.h"
++#include "Core/HW/Triforce/WheelForceFeedback.h"
+ 
+ namespace Triforce
+ {
+@@ -19,6 +20,9 @@ public:
+ 
+   s8 GetServoPosition() const { return m_servo_position; }
+ 
++  // Host force feedback only; does not affect emulation.
++  void SetHostSteering(u8 stick_x) { m_force_feedback.SetHostSteering(stick_x); }
++
+   void DoState(PointerWrap&) override;
+ 
+ private:
+@@ -27,6 +31,9 @@ private:
+   u8 m_init_state = 0;
+ 
+   s8 m_servo_position = 0;
++
++  // Not part of the emulated state (no DoState): it only drives the host wheel.
++  WheelForceFeedback m_force_feedback;
+ };
+ 
+ // Used for both FZeroAX and FZeroAXMonster.
+diff --git a/Source/Core/Core/HW/Triforce/WheelForceFeedback.cpp b/Source/Core/Core/HW/Triforce/WheelForceFeedback.cpp
+new file mode 100644
+index 0000000..9bd4d5c
+--- /dev/null
++++ b/Source/Core/Core/HW/Triforce/WheelForceFeedback.cpp
+@@ -0,0 +1,182 @@
++// Copyright 2026 Dolphin Emulator Project
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++#include "Core/HW/Triforce/WheelForceFeedback.h"
++
++#include <algorithm>
++#include <cmath>
++
++#include <fmt/format.h>
++
++#include "Common/CommonPaths.h"
++#include "Common/Config/Config.h"
++#include "Common/FileUtil.h"
++#include "Common/Logging/Log.h"
++#include "Core/Config/MainSettings.h"
++
++namespace Triforce
++{
++namespace
++{
++// F-Zero AX sends "move steering wheel" values in about [-56, +56].
++// As a position, +-64 is taken as full lock (the same mapping as Dolphin PR #14558).
++constexpr double SERVO_POSITION_SCALE = 64.0;
++// As a torque, the largest value seen is full force.
++constexpr double SERVO_TORQUE_SCALE = 56.0;
++// Proportional gain for wheels without a spring effect (force per unit of position error).
++constexpr double FALLBACK_SPRING_GAIN = 2.0;
++
++// Don't hammer SDL with open attempts when no wheel is connected.
++constexpr auto REOPEN_INTERVAL = std::chrono::seconds(5);
++
++// Keep log files from growing without bound.
++constexpr u32 MAX_LOG_LINES = 2'000'000;
++}  // namespace
++
++WheelForceFeedback::WheelForceFeedback() = default;
++
++WheelForceFeedback::~WheelForceFeedback()
++{
++  m_haptic.Stop();
++  m_haptic.Close();
++}
++
++void WheelForceFeedback::OnRequest(std::span<const u8> request)
++{
++  // The first byte is XOR'd with 0x80.
++  const u8 cmd = request[0] ^ 0x80u;
++
++  switch (cmd)
++  {
++  case 0:  // Power: "00 01" before force commands, "00 00" after.
++    m_power = (request[1] | request[2]) != 0;
++    if (!m_power)
++      m_servo = 0;
++    break;
++
++  case 1:  // Set maximum: limits the motor (127 127 = 255, full, is all that has been seen)
++    m_max = (u8(request[1] << 7u) | request[2]);
++    break;
++
++  case 4:  // Move steering wheel: same decoding as FZeroAXSteeringWheel.
++    m_servo = s8(0x80 - (u8(request[1] << 7u) | request[2]));
++    break;
++
++  case 0x7F:  // Reset
++    m_power = false;
++    m_servo = 0;
++    break;
++
++  default:
++    break;
++  }
++
++  Apply();
++  WriteLog(request, cmd);
++}
++
++void WheelForceFeedback::Refresh()
++{
++  if (m_active)
++    Apply();
++}
++
++void WheelForceFeedback::Apply()
++{
++  const bool enabled = Config::Get(Config::MAIN_TRIFORCE_FFB_ENABLE);
++  const double gain = std::clamp(Config::Get(Config::MAIN_TRIFORCE_FFB_GAIN), 0, 200) / 100.0;
++  const bool torque = Config::Get(Config::MAIN_TRIFORCE_FFB_MODE) == "torque";
++  const double sign = Config::Get(Config::MAIN_TRIFORCE_FFB_INVERT) ? -1.0 : 1.0;
++
++  // "Set maximum" (0..255) limits the cabinet motor; 255 (full) is all that has been seen so far.
++  const double max_scale = (m_max >= 0) ? m_max / 255.0 : 1.0;
++  const double strength = std::clamp(gain * max_scale, 0.0, 1.0);
++
++  // The motor only acts while the game has it powered on.
++  m_active = enabled && m_power && strength > 0.0;
++  if (!m_active)
++  {
++    m_output = 0.0;
++    m_haptic.Stop();
++    return;
++  }
++
++  if (torque)
++  {
++    // Alternative reading: the command is a force, not a position.
++    m_output = std::clamp(m_servo / SERVO_TORQUE_SCALE * gain, -1.0, 1.0) * sign;
++  }
++  else
++  {
++    // The cabinet wheel is a position servo: the command is where the wheel should be.
++    m_output = std::clamp(m_servo / SERVO_POSITION_SCALE, -1.0, 1.0) * sign;
++  }
++
++  if (!m_haptic.IsOpen())
++  {
++    const auto now = std::chrono::steady_clock::now();
++    if (m_open_attempted && now - m_last_open_attempt < REOPEN_INTERVAL)
++      return;
++    m_open_attempted = true;
++    m_last_open_attempt = now;
++    if (!m_haptic.Open(Config::Get(Config::MAIN_TRIFORCE_FFB_DEVICE)))
++      return;
++    NOTICE_LOG_FMT(SERIALINTERFACE_AMBB, "SteeringWheel FFB: {} ({} mode, gain {}%)",
++                   m_haptic.GetDeviceName(), torque ? "torque" : "spring",
++                   int(std::lround(gain * 100)));
++  }
++
++  if (torque)
++  {
++    m_haptic.SetConstant(m_output);
++  }
++  else if (m_haptic.SupportsSpring())
++  {
++    // The wheel's own spring pulls it to the commanded position; strength caps the force.
++    m_haptic.SetSpring(m_output, strength);
++  }
++  else
++  {
++    // No spring effect on this wheel: close the loop here with a proportional force.
++    const double wheel = (int(m_stick_x) - 0x80) / 127.0;
++    const double error = m_output - wheel * sign;
++    m_haptic.SetConstant(std::clamp(error * FALLBACK_SPRING_GAIN, -1.0, 1.0) * strength);
++  }
++}
++
++void WheelForceFeedback::WriteLog(std::span<const u8> request, u8 cmd)
++{
++  if (!Config::Get(Config::MAIN_TRIFORCE_FFB_LOG))
++  {
++    if (m_log.IsOpen())
++      m_log.Close();
++    return;
++  }
++
++  if (!m_log.IsOpen())
++  {
++    if (m_log_lines >= MAX_LOG_LINES)
++      return;
++    const std::string path = File::GetUserPath(D_LOGS_IDX) + "TriforceFFB.csv";
++    if (!m_log.Open(path, "wb", File::SharedAccess::Read))
++      return;
++    m_log_start = std::chrono::steady_clock::now();
++    m_log_lines = 0;
++    m_log.WriteString("t_ms,cmd,b1,b2,servo,power,max,stick_x,active,output,device\n");
++  }
++
++  const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
++      std::chrono::steady_clock::now() - m_log_start);
++
++  m_log.WriteString(fmt::format("{},{},{},{},{},{},{},{},{},{:.4f},{}\n", elapsed.count(), cmd,
++                                request[1], request[2], m_servo, int(m_power), m_max,
++                                int(m_stick_x) - 0x80, int(m_active), m_output,
++                                m_haptic.IsOpen() ? "open" : "none"));
++
++  if (++m_log_lines >= MAX_LOG_LINES)
++    m_log.Close();
++  else if ((m_log_lines % 8) == 0)
++    m_log.Flush();
++}
++
++}  // namespace Triforce
+diff --git a/Source/Core/Core/HW/Triforce/WheelForceFeedback.h b/Source/Core/Core/HW/Triforce/WheelForceFeedback.h
+new file mode 100644
+index 0000000..11c80c0
+--- /dev/null
++++ b/Source/Core/Core/HW/Triforce/WheelForceFeedback.h
+@@ -0,0 +1,67 @@
++// Copyright 2026 Dolphin Emulator Project
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++#pragma once
++
++#include <chrono>
++#include <span>
++
++#include "Common/CommonTypes.h"
++#include "Common/IOFile.h"
++#include "InputCommon/WheelHaptic.h"
++
++namespace Triforce
++{
++
++// Host-side only: forwards the force commands that F-Zero AX sends to its cabinet wheel
++// to a force feedback wheel on the host (SDL haptics). It never changes what the emulated
++// wheel answers, so emulation behaves exactly the same with it on or off.
++//
++// Settings (Dolphin.ini, section [Triforce]; or -C Dolphin.Triforce.<Key>=<Value>):
++//   FFBEnable  true/false  (default true)
++//   FFBGain    0..200 %    (default 100)
++//   FFBMode    spring | torque   (default spring: the cabinet wheel is a position servo)
++//   FFBInvert  true/false  (default false)
++//   FFBDevice  part of the wheel's name; empty = first wheel with constant force
++//   FFBLog     true/false  writes User/Logs/TriforceFFB.csv
++class WheelForceFeedback
++{
++public:
++  WheelForceFeedback();
++  ~WheelForceFeedback();
++
++  WheelForceFeedback(const WheelForceFeedback&) = delete;
++  WheelForceFeedback& operator=(const WheelForceFeedback&) = delete;
++
++  // A 4-byte request from the baseboard, checksum already verified.
++  void OnRequest(std::span<const u8> request);
++
++  // Called on every serial update to keep the effect alive while emulation runs.
++  void Refresh();
++
++  // The host's steering input as the game sees it (0..255, 128 = centre). Logging only.
++  void SetHostSteering(u8 stick_x) { m_stick_x = stick_x; }
++
++private:
++  void Apply();
++  void WriteLog(std::span<const u8> request, u8 cmd);
++
++  InputCommon::WheelHaptic m_haptic;
++  std::chrono::steady_clock::time_point m_last_open_attempt{};
++  bool m_open_attempted = false;
++
++  bool m_power = false;
++  int m_max = -1;
++  int m_servo = 0;
++  // Whether an effect should be playing, and its value: the spring centre (spring mode) or the
++  // force (torque mode), in [-1, 1], positive = right.
++  bool m_active = false;
++  double m_output = 0.0;
++  u8 m_stick_x = 0x80;
++
++  File::IOFile m_log;
++  std::chrono::steady_clock::time_point m_log_start{};
++  u32 m_log_lines = 0;
++};
++
++}  // namespace Triforce
+diff --git a/Source/Core/InputCommon/CMakeLists.txt b/Source/Core/InputCommon/CMakeLists.txt
+index 5cc6b66..8566792 100644
+--- a/Source/Core/InputCommon/CMakeLists.txt
++++ b/Source/Core/InputCommon/CMakeLists.txt
+@@ -9,6 +9,8 @@ add_library(inputcommon
+   InputConfig.h
+   InputProfile.cpp
+   InputProfile.h
++  WheelHaptic.cpp
++  WheelHaptic.h
+   ControllerEmu/ControllerEmu.cpp
+   ControllerEmu/ControllerEmu.h
+   ControllerEmu/StickGate.cpp
+diff --git a/Source/Core/InputCommon/WheelHaptic.cpp b/Source/Core/InputCommon/WheelHaptic.cpp
+new file mode 100644
+index 0000000..8aeb3d6
+--- /dev/null
++++ b/Source/Core/InputCommon/WheelHaptic.cpp
+@@ -0,0 +1,312 @@
++// Copyright 2026 Dolphin Emulator Project
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++#include "InputCommon/WheelHaptic.h"
++
++#include <algorithm>
++#include <cmath>
++
++#include "Common/Logging/Log.h"
++#include "Common/StringUtil.h"
++
++#ifdef HAVE_SDL3
++#include <SDL3/SDL.h>
++#include <SDL3/SDL_haptic.h>
++#endif
++
++namespace InputCommon
++{
++
++#ifdef HAVE_SDL3
++
++namespace
++{
++// Effects stop by themselves this long after their last (re)start.
++constexpr Uint32 EFFECT_LENGTH_MS = 400;
++// Effects are restarted when they are older than this and still wanted.
++constexpr auto EFFECT_RESTART_AFTER = std::chrono::milliseconds(150);
++
++SDL_Haptic* AsHaptic(void* p)
++{
++  return static_cast<SDL_Haptic*>(p);
++}
++
++int ToLevel(double value)
++{
++  return int(std::lround(std::clamp(value, -1.0, 1.0) * 0x7fff));
++}
++}  // namespace
++
++WheelHaptic::~WheelHaptic()
++{
++  Close();
++}
++
++bool WheelHaptic::Open(std::string_view device_filter)
++{
++  if (m_haptic)
++    return true;
++
++  if (!m_subsystem_initialized)
++  {
++    // Reference counted by SDL; Dolphin's SDL controller backend has normally done this already.
++    if (!SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC))
++    {
++      ERROR_LOG_FMT(CONTROLLERINTERFACE, "WheelHaptic: SDL_InitSubSystem failed: {}",
++                    SDL_GetError());
++      return false;
++    }
++    m_subsystem_initialized = true;
++  }
++
++  std::string filter(device_filter);
++  Common::ToLower(&filter);
++
++  int count = 0;
++  SDL_HapticID* const ids = SDL_GetHaptics(&count);
++  for (int i = 0; ids && i != count; ++i)
++  {
++    const char* const raw_name = SDL_GetHapticNameForID(ids[i]);
++    const std::string name = raw_name ? raw_name : "";
++    std::string lower_name = name;
++    Common::ToLower(&lower_name);
++    if (!filter.empty() && lower_name.find(filter) == std::string::npos)
++      continue;
++
++    SDL_Haptic* const haptic = SDL_OpenHaptic(ids[i]);
++    if (!haptic)
++      continue;
++
++    const Uint32 features = SDL_GetHapticFeatures(haptic);
++    if (!(features & SDL_HAPTIC_CONSTANT))
++    {
++      INFO_LOG_FMT(CONTROLLERINTERFACE, "WheelHaptic: '{}' has no constant force, skipped", name);
++      SDL_CloseHaptic(haptic);
++      continue;
++    }
++
++    m_haptic = haptic;
++    m_device_name = name;
++    m_supports_spring = (features & SDL_HAPTIC_SPRING) != 0;
++
++    // The game provides all forces, so the wheel's own centring spring is turned off.
++    if (features & SDL_HAPTIC_AUTOCENTER)
++      SDL_SetHapticAutocenter(haptic, 0);
++    if (features & SDL_HAPTIC_GAIN)
++      SDL_SetHapticGain(haptic, 100);
++
++    NOTICE_LOG_FMT(CONTROLLERINTERFACE, "WheelHaptic: using '{}' (spring: {})", name,
++                   m_supports_spring);
++    break;
++  }
++  SDL_free(ids);
++
++  if (!m_haptic && !m_warned_missing)
++  {
++    WARN_LOG_FMT(CONTROLLERINTERFACE, "WheelHaptic: no force feedback device found (filter '{}')",
++                 filter);
++    m_warned_missing = true;
++  }
++  return m_haptic != nullptr;
++}
++
++void WheelHaptic::Close()
++{
++  if (m_haptic)
++  {
++    Stop();
++    if (m_constant_id >= 0)
++      SDL_DestroyHapticEffect(AsHaptic(m_haptic), m_constant_id);
++    if (m_spring_id >= 0)
++      SDL_DestroyHapticEffect(AsHaptic(m_haptic), m_spring_id);
++    m_constant_id = -1;
++    m_spring_id = -1;
++    SDL_CloseHaptic(AsHaptic(m_haptic));
++    m_haptic = nullptr;
++    m_device_name.clear();
++  }
++
++  if (m_subsystem_initialized)
++  {
++    SDL_QuitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC);
++    m_subsystem_initialized = false;
++  }
++}
++
++void WheelHaptic::SetConstant(double force)
++{
++  if (!m_haptic)
++    return;
++
++  StopSpring();
++
++  const int level = ToLevel(force);
++  if (level == 0)
++  {
++    StopConstant();
++    return;
++  }
++
++  const bool changed = level != m_constant_level;
++  m_constant_level = level;
++  RunConstant(changed);
++}
++
++void WheelHaptic::RunConstant(bool changed)
++{
++  SDL_Haptic* const haptic = AsHaptic(m_haptic);
++
++  SDL_HapticEffect effect{};
++  effect.type = SDL_HAPTIC_CONSTANT;
++  effect.constant.type = SDL_HAPTIC_CONSTANT;
++  effect.constant.direction.type = SDL_HAPTIC_STEERING_AXIS;
++  effect.constant.length = EFFECT_LENGTH_MS;
++  effect.constant.level = Sint16(m_constant_level);
++
++  const auto now = std::chrono::steady_clock::now();
++  if (m_constant_id < 0)
++  {
++    m_constant_id = SDL_CreateHapticEffect(haptic, &effect);
++    if (m_constant_id < 0)
++    {
++      ERROR_LOG_FMT(CONTROLLERINTERFACE, "WheelHaptic: creating constant force failed: {}",
++                    SDL_GetError());
++      return;
++    }
++    SDL_RunHapticEffect(haptic, m_constant_id, 1);
++    m_constant_started = now;
++    return;
++  }
++
++  if (changed)
++    SDL_UpdateHapticEffect(haptic, m_constant_id, &effect);
++
++  if (changed || now - m_constant_started > EFFECT_RESTART_AFTER)
++  {
++    SDL_RunHapticEffect(haptic, m_constant_id, 1);
++    m_constant_started = now;
++  }
++}
++
++void WheelHaptic::SetSpring(double center, double strength)
++{
++  if (!m_haptic || !m_supports_spring)
++    return;
++
++  StopConstant();
++
++  // Strength limits the force (saturation); the spring itself is as stiff as the wheel allows,
++  // like the cabinet's position servo.
++  const int coeff = 0x7fff;
++  const int saturation = int(std::lround(std::clamp(strength, 0.0, 1.0) * 0xffff));
++  const int ctr = ToLevel(center);
++  if (saturation == 0)
++  {
++    StopSpring();
++    return;
++  }
++
++  SDL_Haptic* const haptic = AsHaptic(m_haptic);
++  SDL_HapticEffect effect{};
++  effect.type = SDL_HAPTIC_SPRING;
++  effect.condition.type = SDL_HAPTIC_SPRING;
++  effect.condition.direction.type = SDL_HAPTIC_STEERING_AXIS;
++  effect.condition.length = EFFECT_LENGTH_MS;
++  effect.condition.right_sat[0] = Uint16(saturation);
++  effect.condition.left_sat[0] = Uint16(saturation);
++  effect.condition.right_coeff[0] = Sint16(coeff);
++  effect.condition.left_coeff[0] = Sint16(coeff);
++  effect.condition.center[0] = Sint16(ctr);
++
++  const auto now = std::chrono::steady_clock::now();
++  const bool changed = saturation != m_spring_coeff || ctr != m_spring_center;
++  m_spring_coeff = saturation;
++  m_spring_center = ctr;
++
++  if (m_spring_id < 0)
++  {
++    m_spring_id = SDL_CreateHapticEffect(haptic, &effect);
++    if (m_spring_id < 0)
++    {
++      ERROR_LOG_FMT(CONTROLLERINTERFACE, "WheelHaptic: creating spring failed: {}",
++                    SDL_GetError());
++      m_supports_spring = false;
++      return;
++    }
++    SDL_RunHapticEffect(haptic, m_spring_id, 1);
++    m_spring_started = now;
++    return;
++  }
++
++  if (changed)
++    SDL_UpdateHapticEffect(haptic, m_spring_id, &effect);
++
++  if (changed || now - m_spring_started > EFFECT_RESTART_AFTER)
++  {
++    SDL_RunHapticEffect(haptic, m_spring_id, 1);
++    m_spring_started = now;
++  }
++}
++
++void WheelHaptic::StopConstant()
++{
++  if (m_constant_id >= 0 && m_constant_level != 0)
++    SDL_StopHapticEffect(AsHaptic(m_haptic), m_constant_id);
++  m_constant_level = 0;
++}
++
++void WheelHaptic::StopSpring()
++{
++  if (m_spring_id >= 0 && m_spring_coeff != 0)
++    SDL_StopHapticEffect(AsHaptic(m_haptic), m_spring_id);
++  m_spring_coeff = 0;
++}
++
++void WheelHaptic::Stop()
++{
++  if (!m_haptic)
++    return;
++  StopConstant();
++  StopSpring();
++}
++
++#else  // HAVE_SDL3
++
++WheelHaptic::~WheelHaptic() = default;
++
++bool WheelHaptic::Open(std::string_view)
++{
++  return false;
++}
++
++void WheelHaptic::Close()
++{
++}
++
++void WheelHaptic::SetConstant(double)
++{
++}
++
++void WheelHaptic::SetSpring(double, double)
++{
++}
++
++void WheelHaptic::Stop()
++{
++}
++
++void WheelHaptic::RunConstant(bool)
++{
++}
++
++void WheelHaptic::StopConstant()
++{
++}
++
++void WheelHaptic::StopSpring()
++{
++}
++
++#endif  // HAVE_SDL3
++
++}  // namespace InputCommon
+diff --git a/Source/Core/InputCommon/WheelHaptic.h b/Source/Core/InputCommon/WheelHaptic.h
+new file mode 100644
+index 0000000..33a099d
+--- /dev/null
++++ b/Source/Core/InputCommon/WheelHaptic.h
+@@ -0,0 +1,69 @@
++// Copyright 2026 Dolphin Emulator Project
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++#pragma once
++
++#include <chrono>
++#include <string>
++#include <string_view>
++
++namespace InputCommon
++{
++
++// Drives a force feedback wheel on the host through SDL haptics.
++// Used to forward the force commands of arcade cabinet wheels (e.g. Triforce F-Zero AX).
++// Without SDL this is a no-op.
++class WheelHaptic
++{
++public:
++  WheelHaptic() = default;
++  ~WheelHaptic();
++
++  WheelHaptic(const WheelHaptic&) = delete;
++  WheelHaptic& operator=(const WheelHaptic&) = delete;
++
++  // Opens the first SDL haptic device whose name contains device_filter (case-insensitive)
++  // and that supports constant forces. An empty filter takes the first such device.
++  // Returns true if a device is open afterwards.
++  bool Open(std::string_view device_filter);
++  void Close();
++
++  bool IsOpen() const { return m_haptic != nullptr; }
++  const std::string& GetDeviceName() const { return m_device_name; }
++  bool SupportsSpring() const { return m_supports_spring; }
++
++  // force in [-1, 1]. Positive turns the wheel to the right (before any inversion by the caller).
++  void SetConstant(double force);
++
++  // Spring that pulls the wheel towards center ([-1, 1], positive = right); strength in [0, 1]
++  // caps its force. Does nothing if the wheel has no spring effect (see SupportsSpring).
++  void SetSpring(double center, double strength);
++
++  // Stops all forces.
++  void Stop();
++
++private:
++  void RunConstant(bool restart);
++  void StopConstant();
++  void StopSpring();
++
++  // SDL_Haptic*, kept opaque so this header does not need SDL.
++  void* m_haptic = nullptr;
++  std::string m_device_name;
++  bool m_supports_spring = false;
++  bool m_subsystem_initialized = false;
++  bool m_warned_missing = false;
++
++  int m_constant_id = -1;
++  int m_spring_id = -1;
++  int m_constant_level = 0;
++  int m_spring_center = 0;
++  int m_spring_coeff = 0;  // saturation of the running spring; 0 = stopped
++
++  // Effects are given a short length and re-triggered while commands keep coming,
++  // so the wheel goes slack on its own if emulation pauses or stalls.
++  std::chrono::steady_clock::time_point m_constant_started{};
++  std::chrono::steady_clock::time_point m_spring_started{};
++};
++
++}  // namespace InputCommon

@@ -1,0 +1,13 @@
+diff --git a/Source/PCH/pch.h b/Source/PCH/pch.h
+index 7a0d5ee..d47a911 100644
+--- a/Source/PCH/pch.h
++++ b/Source/PCH/pch.h
+@@ -6,7 +6,7 @@
+ #define STRINGIFY_HELPER(x) #x
+ #define STRINGIFY(x) STRINGIFY_HELPER(x)
+ 
+-#if defined _MSC_FULL_VER && _MSC_FULL_VER < 195136252
++#if defined _MSC_FULL_VER && _MSC_FULL_VER < 194435207 // local: allow VS 2022 17.14
+ #pragma message("Current _MSC_FULL_VER: " STRINGIFY(_MSC_FULL_VER))
+ #error Please update your build environment to the latest Visual Studio 2026!
+ #endif

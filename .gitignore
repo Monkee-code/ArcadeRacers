@@ -1,0 +1,15 @@
+# Your own setup and anything the launcher writes
+.venv/
+__pycache__/
+build/
+dist/
+art/
+state.json
+bindings.json
+updates.json
+launcher.log
+Updates/
+*.zip
+*.7z
+*.chd
+*.iso
