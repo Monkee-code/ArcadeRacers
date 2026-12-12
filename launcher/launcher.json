@@ -120,7 +120,8 @@
         "ffb",
         "-ffb_gain",
         "80"
-      ]
+      ],
+      "missing_hint": ", or ordinary MAME in Emulators/MAME-full (no force feedback)"
     },
     "teknoparrot": {
       "name": "TeknoParrot",
@@ -726,6 +727,19 @@
               "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
             }
           ]
+        },
+        {
+          "id": "mame-stock",
+          "label": "MAME (no force feedback)",
+          "emulator": "mame",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "url": "https://github.com/mamedev/mame",
+          "note": "Ordinary MAME, in Emulators/MAME-full: no force feedback, only the launcher's centring spring.",
+          "rom": "acedrive",
+          "exe": null,
+          "source": null
         }
       ]
     },
@@ -739,6 +753,21 @@
       "ffb": "mame-ffb",
       "libretro": [
         "MAME/Ace Driver_ Victory Lap (Rev. ADV2, World)"
+      ],
+      "versions": [
+        {
+          "id": "mame-stock",
+          "label": "MAME (no force feedback)",
+          "emulator": "mame",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "url": "https://github.com/mamedev/mame",
+          "note": "Ordinary MAME, in Emulators/MAME-full: no force feedback, only the launcher's centring spring.",
+          "rom": "victlap",
+          "exe": null,
+          "source": null
+        }
       ]
     },
     {
@@ -771,6 +800,19 @@
               "what": "Cruis'n USA (MAME set)"
             }
           ]
+        },
+        {
+          "id": "mame-stock",
+          "label": "MAME (no force feedback)",
+          "emulator": "mame",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "url": "https://github.com/mamedev/mame",
+          "note": "Ordinary MAME, in Emulators/MAME-full: no force feedback, only the launcher's centring spring.",
+          "rom": "crusnusa",
+          "exe": null,
+          "source": null
         }
       ]
     },
@@ -785,6 +827,21 @@
       "note": "First run asks you to calibrate: centre, full left, full right, gas, brake, each confirmed with Enter (F2).",
       "libretro": [
         "MAME/Cruis'n World (v2.3)"
+      ],
+      "versions": [
+        {
+          "id": "mame-stock",
+          "label": "MAME (no force feedback)",
+          "emulator": "mame",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "url": "https://github.com/mamedev/mame",
+          "note": "Ordinary MAME, in Emulators/MAME-full: no force feedback, only the launcher's centring spring.",
+          "rom": "crusnwld",
+          "exe": null,
+          "source": null
+        }
       ]
     },
     {
@@ -798,6 +855,21 @@
       "note": "Its hard disk image is in mame/calspeed/calspeed.chd, where MAME looks for it.",
       "libretro": [
         "MAME/California Speed"
+      ],
+      "versions": [
+        {
+          "id": "mame-stock",
+          "label": "MAME (no force feedback)",
+          "emulator": "mame",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "url": "https://github.com/mamedev/mame",
+          "note": "Ordinary MAME, in Emulators/MAME-full: no force feedback, only the launcher's centring spring.",
+          "rom": "calspeed",
+          "exe": null,
+          "source": null
+        }
       ]
     },
     {
@@ -810,6 +882,21 @@
       "ffb": "mame-ffb",
       "libretro": [
         "MAME/Cisco Heat"
+      ],
+      "versions": [
+        {
+          "id": "mame-stock",
+          "label": "MAME (no force feedback)",
+          "emulator": "mame",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "url": "https://github.com/mamedev/mame",
+          "note": "Ordinary MAME, in Emulators/MAME-full: no force feedback, only the launcher's centring spring.",
+          "rom": "cischeat",
+          "exe": null,
+          "source": null
+        }
       ]
     },
     {
@@ -871,6 +958,19 @@
               "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
             }
           ]
+        },
+        {
+          "id": "mame-stock",
+          "label": "MAME (no force feedback)",
+          "emulator": "mame",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "url": "https://github.com/mamedev/mame",
+          "note": "Ordinary MAME, in Emulators/MAME-full: no force feedback, only the launcher's centring spring.",
+          "rom": "ridgerac",
+          "exe": null,
+          "source": null
         }
       ],
       "libretro": [
@@ -950,6 +1050,19 @@
               "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
             }
           ]
+        },
+        {
+          "id": "mame-stock",
+          "label": "MAME (no force feedback)",
+          "emulator": "mame",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "url": "https://github.com/mamedev/mame",
+          "note": "Ordinary MAME, in Emulators/MAME-full: no force feedback, only the launcher's centring spring.",
+          "rom": "raverace",
+          "exe": null,
+          "source": null
         }
       ],
       "libretro": [
@@ -987,6 +1100,19 @@
           "url": null,
           "source": null,
           "note": "A centring spring only."
+        },
+        {
+          "id": "mame-stock",
+          "label": "MAME (no force feedback)",
+          "emulator": "mame",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "url": "https://github.com/mamedev/mame",
+          "note": "Ordinary MAME, in Emulators/MAME-full: no force feedback, only the launcher's centring spring.",
+          "rom": "dirtdash",
+          "exe": null,
+          "source": null
         }
       ],
       "roms": [
@@ -1232,6 +1358,19 @@
           "url": null,
           "source": null,
           "note": "A centring spring only (MAME doesn't produce the motor command)."
+        },
+        {
+          "id": "mame-stock",
+          "label": "MAME (no force feedback)",
+          "emulator": "mame",
+          "ffb": "none",
+          "args": null,
+          "extra_args": null,
+          "url": "https://github.com/mamedev/mame",
+          "note": "Ordinary MAME, in Emulators/MAME-full: no force feedback, only the launcher's centring spring.",
+          "rom": "ridgera2",
+          "exe": null,
+          "source": null
         }
       ],
       "multiplayer": {

@@ -22,7 +22,7 @@ Three kinds of source:
 - "git": a project built from a git clone (the Daytona USA recomp). Installing or updating runs git and the
   project's own setup script in a window of their own.
 
-"mode": "auto" updates are installed at start without asking (the emulators); "ask" ones are only reported, and
+"mode": "auto" updates what is already installed, at start, without asking (the emulators); "ask" ones are only reported, and
 the launcher's Menu installs them when you say so (the ports).
 """
 from __future__ import annotations
@@ -506,7 +506,7 @@ def check(src: Source, app_dir: Path, state: dict, get_json=_get_json, get_text=
         if mine and (theirs.startswith(mine) or mine.startswith(theirs)):
             return Result(src, "current", "", mine[:7], theirs[:7])
         return Result(src, "available", "", (mine or "?")[:7], theirs[:7], Release(theirs[:7]))
-    if (src.only_if_installed or src.mode == "ask") and not present:
+    if not present:  # never downloaded unasked: the Menu's Install does that
         return Result(src, "not installed")
     old = state.get(src.id, {}).get("tag")
     if src.version_file and present:

@@ -1,0 +1,31 @@
+ArcadeRacers (test build)
+=========================
+
+A fullscreen menu for arcade racing games that you drive with your wheel. This download is only the launcher:
+no games, ROMs, BIOS files, emulators or game pictures. You add your own.
+
+1. Unzip it anywhere you can write, such as D:\ArcadeRacers (not Program Files).
+2. Run ArcadeRacers.exe. It isn't signed, so Windows may warn about an unknown publisher.
+   Without a wheel: arrow keys browse, Enter starts, Esc opens the Menu, Page Up / Page Down change system.
+3. Add an emulator and a game, then restart the launcher. For example:
+     Supermodel   in  Emulators\Supermodel\supermodel.exe
+     scud.zip     in  ROMs\model3
+   MAME goes in Emulators\MAME-full, Flycast in Emulators\Flycast, TeknoParrot in TeknoParrot.
+   The ports go in PC; the Menu can install several of them for you.
+4. Pick a game: the line under its name says what is missing and where it goes.
+
+"ArcadeRacers.exe --windowed" opens it in a window.
+
+Wheels: this is a test build, and its force feedback has not been tried on many wheels. Start with your wheel's
+strength set low, above all on a direct-drive wheel, and keep your hands clear until you know how it behaves.
+Menu > Centring springs turns the launcher's own spring off.
+
+Internet: it checks GitHub and the ports' own pages for updates when it starts ("check_updates": false in
+launcher.json turns that off). It installs a new emulator or port only when you pick Install in the Menu; after
+that, Flycast and the Supermodel FFB build are kept up to date by themselves.
+
+Full guide, source code and bug reports: https://github.com/Monkee-code/ArcadeRacers
+When something goes wrong, launcher.log beside the exe says what happened.
+
+ArcadeRacers is MIT licensed (LICENSE.txt). It contains Python, pygame-ce (LGPL), SDL and other libraries under
+their own licences: see the licenses folder. pygame-ce's source: https://github.com/pygame-community/pygame-ce

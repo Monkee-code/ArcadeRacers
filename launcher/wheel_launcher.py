@@ -381,7 +381,8 @@ def plan_launch(game: Game, emulators: dict) -> LaunchPlan:
     exe_path = resolve_path(exe, APP_DIR)
     label = emu.get("name", "Game")
     if not exe_path.is_file():
-        plan = LaunchPlan(None, None, f"{label} not found: {exe_path}", game.url)
+        plan = LaunchPlan(None, None, f"{label} not found: put it in {show_path(exe_path.parent)}"
+                          + emu.get("missing_hint", ""), game.url)
         plan.needs = [r.get("what", r.get("file", "")) for r in game.roms or [] if not r.get("optional")]
         return plan
     exe_dir = exe_path.parent

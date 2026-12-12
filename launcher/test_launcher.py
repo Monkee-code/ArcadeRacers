@@ -494,6 +494,11 @@ class UpdaterTests(unittest.TestCase):
         self.assertFalse((self.emu / "Config" / "new.xml").exists())
         self.assertEqual(json.loads(self.state.read_text())["emu"]["tag"], "v1")
 
+    def test_an_emulator_that_is_not_there_is_never_downloaded_unasked(self):
+        self.src.update(dir="Emulators/NotHere")  # mode "auto"
+        (r,) = self.run_updates()
+        self.assertEqual((r.action, self.fetched), ("not installed", []))
+
     def test_only_if_installed(self):
         self.src.update(dir="PC/Port", only_if_installed=True)
         (r,) = self.run_updates()
@@ -814,6 +819,32 @@ class PortRomTests(unittest.TestCase):
         by_id = {vid: e.roms for vid, _, e in wl.game_versions(g, cfg.emulators)}
         self.assertTrue(by_id["main"])
         self.assertFalse(by_id["mame"])
+
+class StockMameTests(unittest.TestCase):
+    """Ordinary MAME refuses the FFB build's options, so the games that use that build have a plain version too."""
+
+    def test_every_ffb_build_game_has_one_without_its_options(self):
+        root = Path(tempfile.mkdtemp())
+        cfg = wl.load_config(wl.CONFIG_PATH)
+        (root / "Emulators" / "MAME-full").mkdir(parents=True)
+        (root / "Emulators" / "MAME-full" / "mame.exe").write_bytes(b"")
+        (root / "ROMs" / "mame").mkdir(parents=True)
+        seen = 0
+        with mock.patch.object(wl, "APP_DIR", root):
+            for g in cfg.games:
+                vs = {vid: e for vid, _, e in wl.game_versions(g, cfg.emulators)}
+                ffb = [e for e in vs.values() if e.emulator == "mame-ffb"]
+                if not ffb:
+                    continue
+                seen += 1
+                stock = vs["mame-stock"]
+                self.assertEqual(stock.rom, ffb[0].rom, g.id)
+                (root / "ROMs" / "mame" / f"{stock.rom}.zip").write_bytes(b"")
+                plan = wl.plan_launch(stock, cfg.emulators)
+                self.assertTrue(plan.ready, g.id)
+                self.assertNotIn("ffb", " ".join(plan.cmd))
+        self.assertEqual(seen, 10)
+
 
 class FakeProc:
     def __init__(self):

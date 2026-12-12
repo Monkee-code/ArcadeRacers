@@ -27,7 +27,8 @@ packed in its `_internal` folder. It opens fullscreen.
 - `ArcadeRacers.exe --update` checks for and installs updates now, and prints what it did (see below).
 
 From the source instead: `run.cmd` sets up Python and pygame-ce in a `.venv` folder (you need Python 3), then runs
-`wheel_launcher.py`. To rebuild the exe: `.venv\Scripts\python -m PyInstaller --onedir --windowed --name ArcadeRacers wheel_launcher.py`.
+`wheel_launcher.py`. To rebuild the exe, run `build.cmd`; `make_release.py`
+makes the zip for a GitHub release.
 
 ## One portable folder
 
@@ -173,6 +174,8 @@ it will ask for when they aren't installed yet.
 
 ## Multiplayer
 
+![The Multiplayer tab](docs/screenshot-multiplayer.png)
+
 Cards show **ONLINE** (over the internet) and **LOCAL** (on one screen, or linked over a LAN) tags: filled when
 the version that starts has it, outlined when only another version does (Menu > Version switches). The details
 line says how, and the **Multiplayer** tab lists every game with it in some version. Each version's
@@ -231,7 +234,8 @@ Spring at 0 while the launcher's are on, or the two add up.
 Each time it starts, the launcher asks GitHub what's new for everything under `updates` in `launcher.json`. It does
 this in the background and the menu works meanwhile; the top right corner shows what it's doing.
 
-- **Emulators update by themselves** (`"mode": "auto"`): the Supermodel FFB build and Flycast.
+- **Emulators update by themselves** (`"mode": "auto"`): the Supermodel FFB build and Flycast, once they're
+  installed. Nothing is ever downloaded for the first time unless you pick **Install** in the Menu.
 - **Ports ask first** (`"mode": "ask"`). A new release shows as "N updates ready to install" at the top right, and on
   the game's details line. The Menu then has **Update … to …** for the game, and **Install all updates**.
   `ArcadeRacers.exe --update` installs everything new at once.

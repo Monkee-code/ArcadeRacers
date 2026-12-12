@@ -3,6 +3,7 @@
 __pycache__/
 build/
 dist/
+release/
 art/
 state.json
 bindings.json

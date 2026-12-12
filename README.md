@@ -19,14 +19,23 @@ artwork. You supply your own copies of the games you own; the launcher only poin
 | [`dolphin-ffb`](dolphin-ffb) | Work in progress: Triforce (F-Zero AX) servo commands as wheel force in Dolphin. |
 | [`docs`](docs) | The force-feedback plan per game, drive-board ROM notes, and a VRS DirectForce Pro setup checklist. |
 
-## Using it
+## Try it
 
-1. Put the launcher's files in a folder with your emulators, ROMs and ports, laid out as in
-   [`launcher/launcher.json`](launcher/launcher.json) (every path there is relative to the launcher's folder), or edit
-   `launcher.json` to match your own layout.
-2. Run `launcher\run.cmd` (it sets up Python and pygame-ce on first start), or `launcher\build.cmd` to make
-   `ArcadeRacers.exe`.
-3. **Menu > Set up wheel** the first time.
+1. Download `ArcadeRacers-...-win64.zip` from [Releases](https://github.com/Monkee-code/ArcadeRacers/releases) and
+   unzip it where you can write (not Program Files). It's only the launcher, for 64-bit Windows 10 or 11; you don't
+   need Python.
+2. Run `ArcadeRacers.exe`. It isn't signed, so Windows may warn about an unknown publisher; the release page has the
+   zip's SHA-256. With a wheel plugged in, it walks you through the controls; a keyboard works too.
+3. Add your emulators and games to the folders that are already there. `START-HERE.txt` has an example, and each
+   game's details line says what is missing and where it goes.
+
+Start with your wheel's strength set low, above all on a direct-drive wheel.
+
+## Run or build it from source
+
+Run `launcher\run.cmd` (it sets up Python and pygame-ce on first start), or `launcher\build.cmd` to make
+`ArcadeRacers.exe`. Every path in [`launcher/launcher.json`](launcher/launcher.json) is relative to the launcher's
+folder; edit it to match your own layout.
 
 Tests: `python -m unittest test_launcher` in `launcher`.
 
@@ -42,6 +51,7 @@ pages (Menu > Open its project page). Game pictures come from
 ## Licence
 
 [MIT](LICENSE), except the patches in `mame-ffb` and `dolphin-ffb`: they change MAME and Dolphin, so they are
-under those projects' own licences (GPL-2.0-or-later).
+under those projects' own licences (GPL-2.0-or-later). The download also contains Python, pygame-ce (LGPL), SDL and
+other libraries; their licences are in [`launcher/licenses`](launcher/licenses).
 
 This is a fan project, not affiliated with or endorsed by any of the game publishers.

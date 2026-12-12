@@ -16,6 +16,8 @@ a = Analysis(
     noarchive=False,
     optimize=0,
 )
+# The Windows C runtime is part of Windows 10 and 11; PyInstaller would pick up copies from any program on PATH.
+a.binaries = [b for b in a.binaries if not b[0].lower().startswith(('api-ms-win-', 'ucrtbase'))]
 pyz = PYZ(a.pure)
 
 exe = EXE(
@@ -28,7 +30,7 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -41,7 +43,7 @@ coll = COLLECT(
     a.binaries,
     a.datas,
     strip=False,
-    upx=True,
+    upx=False,
     upx_exclude=[],
     name='ArcadeRacers',
 )
