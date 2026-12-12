@@ -14,7 +14,7 @@ artwork. You supply your own copies of the games you own; the launcher only poin
 
 | Folder | What it is |
 |---|---|
-| [`launcher`](launcher) | The launcher (Python + pygame-ce): grid and carousel views, a game's other versions (emulators, ports, recomps), update checks and installs for the emulators and ports, add-on (mod) installs, title-screen capture, which games have online or local multiplayer (and in which version), and a per-game centring spring for games with no force feedback. Its [README](launcher/README.md) covers it all. |
+| [`launcher`](launcher) | The launcher (Python + pygame-ce): grid and carousel views, a game's other versions (emulators, ports, recomps), update checks and installs for the emulators and ports, add-on (mod) installs, title-screen capture, which games have online or local multiplayer (and in which version), a CRT filter (CRT Royale) matched to each game's original monitor, and a per-game centring spring for games with no force feedback. Its [README](launcher/README.md) covers it all. |
 | [`mame-ffb`](mame-ffb) | A patch for MAME 0.289 that turns the drive-board output of several racers into wheel force feedback through SDL. |
 | [`dolphin-ffb`](dolphin-ffb) | Work in progress: Triforce (F-Zero AX) servo commands as wheel force in Dolphin. |
 | [`docs`](docs) | The force-feedback plan per game, drive-board ROM notes, and a VRS DirectForce Pro setup checklist. |
@@ -45,7 +45,8 @@ The launcher starts and updates these; they are separate projects with their own
 [Supermodel](https://github.com/trzy/Supermodel), [MAME](https://github.com/mamedev/mame),
 [Flycast](https://github.com/flyinghead/flycast), [Dolphin](https://github.com/dolphin-emu/dolphin),
 [TeknoParrot](https://teknoparrot.com), and the ports and recomps listed in `launcher.json` with their project
-pages (Menu > Open its project page). Game pictures come from
+pages (Menu > Open its project page). The CRT filter is [CRT Royale](https://github.com/akgunter/crt-royale-reshade) in
+[ReShade](https://reshade.me), installed from their own sites when you ask for it. Game pictures come from
 [libretro-thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) when you ask for them.
 
 ## Licence

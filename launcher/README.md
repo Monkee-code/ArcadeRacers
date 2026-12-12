@@ -229,6 +229,33 @@ Spring at 0 while the launcher's are on, or the two add up.
 
 `settings.spring_device` can name the wheel (part of its name) if more than one device can do force feedback.
 
+## CRT filter
+
+Most of these games were made for tube monitors. **Menu > CRT filter for all tube-era games** gives them that picture
+back: scanlines, the slot mask arcade monitors had, and their slight glow. **CRT filter: on/off**, on a game, sets that
+game alone. It's off until you turn it on, and not offered for games made for flat panels.
+
+It is [CRT Royale](https://github.com/akgunter/crt-royale-reshade) in [ReShade](https://reshade.me), which draws inside
+the game, so it adds no frame of delay. **Menu > Install the CRT filter** gets both from their own sites (about 4 MB)
+into the `CRT` folder; nothing is downloaded before you choose that.
+
+- **Faithful to each game.** The scanlines follow the original monitor: 384 lines for Model 2, Model 3 and Virtua
+  Racing, 480 for System 22 and Naomi, 400 for Cruis'n, 216 for Cisco Heat. Detail finer than the monitor could show is
+  softened to the original's. The values were chosen by measuring on Sega Rally: colours stay within about 2% of the game's.
+- **Your wheel isn't involved.** ReShade is started with its input part switched off, so force feedback and controls are
+  the game's own. That also means ReShade's own menu doesn't open in the game.
+- **Nothing stays behind.** Its DLL sits beside the game only while it runs (Vulkan games don't need it at all), and a
+  file the game already had is never replaced. If the filter can't go in, the game starts without it and
+  `launcher.log` says why.
+- **It needs pixels:** 1440p or 4K look best. At 1080p a 480-line game gets 540 thin lines. With the filter on,
+  Supermodel is started at your screen's own resolution, and MAME uses its OpenGL output.
+- **Where it doesn't work:** Crazy Taxi 3 (it closes), the TeknoParrot games, reModel, the Sega Rally recomp, and
+  OutRun 2006 through its launcher (its Multi Input version works).
+
+The values are in `launcher.json`: see `_crt_help` there. To change the look, give a game `"shader"` in its `crt`, for
+example `"crt": {"lines": 384, "columns": 496, "shader": {"mask_type": 0, "geom_mode_runtime": 1}}` for an aperture
+grille and a curved screen.
+
 ## Updates
 
 Each time it starts, the launcher asks GitHub what's new for everything under `updates` in `launcher.json`. It does

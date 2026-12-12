@@ -27,6 +27,7 @@ os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 import pygame  # noqa: E402
 
 import artwork  # noqa: E402
+import crt  # noqa: E402
 import mods  # noqa: E402
 import spring as spring_mod  # noqa: E402
 import updater  # noqa: E402
@@ -37,6 +38,7 @@ APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).re
 CONFIG_PATH = APP_DIR / "launcher.json"
 BINDINGS_PATH = APP_DIR / "bindings.json"
 ART_DIR = APP_DIR / "art"
+CRT_DIR = APP_DIR / "CRT"  # the CRT filter and its settings (see crt.py)
 LOG_PATH = APP_DIR / "launcher.log"
 STATE_PATH = APP_DIR / "state.json"  # view, last tab and game
 UPDATES_PATH = APP_DIR / "updates.json"  # the release each updated folder is on
@@ -109,6 +111,9 @@ class Game:
     # The files a port needs, as its project lists them: [{"file": "roms/x.zip", "what": "...", "optional": true}];
     # paths from the exe's folder, "a|b" when either will do; "check": false for ones its own setup asks for
     roms: list | None = None
+    # Its tube monitor, for the CRT filter: {"lines": 384, "columns": 496}; a port adds how the filter gets in: "dll"
+    # (see crt.py), and "args" to start it with, where {width} and {height} are the screen's
+    crt: dict | None = None
 
     @classmethod
     def from_dict(cls, d: dict) -> "Game":
@@ -325,12 +330,23 @@ def game_versions(game: Game, emulators: dict) -> list:
         out.append((alt, emulators[alt].get("short", alt), with_build(game, alt)))
     known = {f.name for f in fields(Game)} - {"id", "title", "system", "versions"}
     for v in game.versions or []:
-        base = replace(game, versions=None, multiplayer=None, roms=None)  # each version says its own
+        base = replace(game, versions=None, multiplayer=None, roms=None, crt=None)  # each version says its own
         if "exe" in v and "emulator" not in v:  # a port: nothing of the emulator's carries over
             base = replace(base, **_PORT_RESETS)
         over = {k: val for k, val in v.items() if k in known}
         out.append((v["id"], v.get("label", v["id"]), replace(base, **over)))
     return out
+
+
+def crt_spec(game: Game, running: Game, emulators: dict) -> dict | None:
+    """What the CRT filter needs for game as it runs now: its monitor, and how the filter gets into that version.
+    None for a game made for a flat panel, or a version the filter can't work in."""
+    screen = {k: v for k, v in (game.crt or {}).items() if k in ("lines", "columns", "shader")}
+    if not screen.get("lines"):
+        return None
+    emu = emulators.get(running.emulator, {}).get("crt") if running.emulator and not running.exe else None
+    spec = {**screen, **(emu or {}), **(running.crt or {})}
+    return spec if spec.get("dll") else None
 
 
 def show_path(p: Path) -> str:
@@ -985,6 +1001,8 @@ class App:
         if self.art_style not in artwork.STYLES:
             self.art_style = "best"
         self.springs: dict = {}
+        self.crt_on = False  # the CRT filter, for every game of its era
+        self.crt_games: dict = {}  # game id -> on or off, where you chose differently
         self.springs_on = bool(self.config.settings.get("springs", True))
         self.run_spring = 0
         self.run_time = 0.0
@@ -1013,6 +1031,8 @@ class App:
         self.capture: dict | None = None  # Capture title screens, while it runs
         self.build_tabs()
         self.load_state()
+        if not headless:
+            crt.take_out(CRT_DIR)  # left beside a game when the launcher was closed before it
         self.refresh_plans()
         self.updates: UpdateRunner | None = None
         if self.config.updates and self.config.settings.get("check_updates", True) and not headless:
@@ -1171,6 +1191,8 @@ class App:
             self.art_style = st["pictures"]
         if isinstance(st.get("springs_on"), bool):
             self.springs_on = st["springs_on"]
+        self.crt_on = st.get("crt_on") is True
+        self.crt_games = {k: v for k, v in (st.get("crt") or {}).items() if isinstance(v, bool)}
         self.view = st.get("view") if st.get("view") in VIEWS else self.config.settings.get("view", "grid")
         if self.view not in VIEWS:
             self.view = "grid"
@@ -1190,7 +1212,7 @@ class App:
         g = self.current_game()
         st = {"view": self.view, "tab": self.tabs[self.tab]["id"], "game": g.id if g else None, "builds": self.builds,
               "springs": self.springs, "springs_on": self.springs_on,
-              "pictures": self.art_style}
+              "pictures": self.art_style, "crt_on": self.crt_on, "crt": self.crt_games}
         try:
             STATE_PATH.write_text(json.dumps(st, indent=2), encoding="utf-8")
         except OSError:
@@ -1267,10 +1289,12 @@ class App:
         self.spring.set(0)  # a Menu preview lets go of the wheel before the game starts
         self.spring.failed = self.headless  # try again for this game
         self.run_time = 0.0
+        extra, env = self.crt_start(game, eg, plan)
         try:
-            self.proc = subprocess.Popen(cmd, cwd=str(plan.cwd))
+            self.proc = subprocess.Popen(cmd + extra, cwd=str(plan.cwd), env=env)
         except OSError as e:
             self.run_spring = 0
+            crt.take_out(CRT_DIR)
             self.toast(f"Couldn't start {game.title}: {e}")
             return
         self.running_game = game
@@ -1280,10 +1304,30 @@ class App:
             self.pads.close_all()
         self.set_window_visible(False)
 
+    def crt_start(self, game: Game, eg: Game, plan: LaunchPlan) -> tuple:
+        """(arguments to add, environment) for a start with the CRT filter; nothing and None without it.
+        When the filter can't go in, the game still starts, and launcher.log says why."""
+        crt.take_out(CRT_DIR)
+        if not self.crt_of(game):
+            return [], None
+        spec = crt_spec(game, eg, self.config.emulators)
+        w, h = crt.screen_size()
+        try:
+            env = crt.put_in(CRT_DIR, f"{game.id}-{self.version_of(game)}", Path(plan.cmd[0]), spec, w, h)
+            extra = [str(a).format(width=w, height=h) for a in spec.get("args", [])]
+        except (crt.CrtError, OSError, KeyError, IndexError, ValueError) as e:
+            log(f"{game.id}: no CRT filter: {e}")
+            self.toast(f"Started without the CRT filter: {e}")
+            crt.take_out(CRT_DIR)
+            return [], None
+        log(f"{game.id}: CRT filter, {spec['lines']} lines, through {spec['dll']}")
+        return extra, {**os.environ, **env}
+
     def game_ended(self, killed: bool):
         title = self.running_game.title if self.running_game else "The game"
         self.proc, self.running_game = None, None
         self.run_spring = 0
+        crt.take_out(CRT_DIR)  # if it's still in use, update() tries again
         self.spring.set(0)
         if not self.pads.devices():
             self.pads.open_all()
@@ -1416,6 +1460,8 @@ class App:
         self.plans_age += dt
         if self.plans_age > 5.0:
             self.refresh_plans()
+            if not self.headless:
+                crt.take_out(CRT_DIR)
 
     def browse_action(self, a: str):
         games = self.tab_games()
@@ -1487,6 +1533,8 @@ class App:
                 items += self.mod_items(src)
             if spring_kind(eg) and self.springs_on:
                 items.append((f"Centring spring: {self.spring_of(g)}%", lambda: self.step_spring(g)))
+            if crt_spec(g, eg, self.config.emulators) and crt.installed(CRT_DIR):
+                items.append((f"CRT filter: {'on' if self.crt_of(g) else 'off'}", lambda: self.toggle_crt(g)))
             url = eg.url or (self.config.emulators.get(eg.emulator, {}).get("url") if eg.emulator else None)
             if url:
                 items.append(("Open its project page", lambda: self.open_page(url)))
@@ -1498,6 +1546,8 @@ class App:
             ("Capture missing title screens", self.capture_missing),
             ("Set up wheel", self.start_learn),
             (f"Centring springs: {'on, set per game' if self.springs_on else 'off, the wheel does it'}", self.toggle_springs),
+            (f"CRT filter for all tube-era games: {'on' if self.crt_on else 'off'}", self.toggle_crt_all)
+            if crt.installed(CRT_DIR) else ("Install the CRT filter (ReShade + CRT Royale)", self.install_crt),
             (f"View: {self.view}", self.toggle_view),
             (f"Pictures: {artwork.STYLE_NAMES[self.art_style]}", self.cycle_art_style),
             ("Reload launcher.json", lambda: (self.reload(), setattr(self, "state", "browse"))),
@@ -1505,6 +1555,32 @@ class App:
             ("Quit launcher", self.quit),
         ]
         return items
+
+    # -- CRT filter
+
+    def crt_of(self, g: Game) -> bool:
+        """Whether g starts with the CRT filter: your choice for it, else the one for all games."""
+        return (self.crt_games.get(g.id, self.crt_on) and crt.installed(CRT_DIR)
+                and crt_spec(g, self.effective(g), self.config.emulators) is not None)
+
+    def toggle_crt(self, g: Game):
+        on = not self.crt_of(g)
+        if on == self.crt_on:
+            self.crt_games.pop(g.id, None)
+        else:
+            self.crt_games[g.id] = on
+        self.save_state()
+
+    def toggle_crt_all(self):
+        self.crt_on = not self.crt_on
+        self.crt_games.clear()
+        self.save_state()
+
+    def install_crt(self):
+        if self.busy():
+            return
+        self.job = Job("CRT filter", lambda status: crt.install(CRT_DIR, status)).start()
+        self.state = "browse"
 
     # -- centring spring
 
@@ -1990,6 +2066,7 @@ class App:
         src = self.source_of(g)
         spring_pct = self.spring_of(g)
         elsewhere = self.multiplayer_anywhere(g)
+        crt_on = self.crt_of(g)
         g = self.effective(g)
         x0 = GRID_LEFT
         y = GRID_TOP + ROWS_VISIBLE * ROW_STEP + 14
@@ -2002,6 +2079,8 @@ class App:
         if has_builds:
             emu = f"{emu if g.emulator else version}, change in Menu"
         sysname = self.system_by_id.get(g.system, {}).get("name", g.system)
+        if crt_on:
+            emu = f"{emu} · CRT filter"
         meta = text(" · ".join(str(p) for p in (g.year, sysname, emu if emu != sysname else None) if p), 20, DIM)
         self.screen.blit(meta, (x0, y))
         if g.ffb in FFB_LABELS:

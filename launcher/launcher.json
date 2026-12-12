@@ -1,5 +1,6 @@
 {
   "_help": "Edit the exe paths under 'emulators' and per game. Paths can be absolute or relative to this folder. In 'args': {rom} is the set name, {rom_file} its zip in romdir, {romdir}, {exe_dir}, {launcher_dir}. Use forward slashes or doubled backslashes.",
+  "_crt_help": "The CRT filter (Menu). A game's 'crt' is its tube monitor: the lines and columns it showed. An emulator's or a port's says how the filter gets in: 'dll' is opengl32, dxgi, d3d9 or vulkan; 'args' are added to the start ({width}, {height}: the screen); 'soft' is the softening in pixels when the emulator already draws at the game's own size; 'bits': 64 for a 32-bit starter of a 64-bit game; 'shader' sets CRT Royale's own values. No 'crt': made for a flat panel, or the filter can't work in it.",
   "settings": {
     "start_fullscreen": true,
     "view": "grid",
@@ -64,7 +65,13 @@
       "alternatives": [
         "supermodel-ffb"
       ],
-      "url": "https://github.com/trzy/Supermodel"
+      "url": "https://github.com/trzy/Supermodel",
+      "crt": {
+        "dll": "opengl32",
+        "args": [
+          "-res={width},{height}"
+        ]
+      }
     },
     "supermodel-ffb": {
       "name": "Supermodel FFB build",
@@ -90,7 +97,13 @@
         "To tune it: in the game press Tab (keyboard), then the Force feedback page. Changes apply at once; 'Save for this game' keeps them."
       ],
       "caution_short": "Author's note: needs tuning (Tab > Force feedback in the game); made for direct-drive wheels, older belt/gear wheels like a G25 may not feel right.",
-      "url": "https://github.com/antonioneves69/Supermodel"
+      "url": "https://github.com/antonioneves69/Supermodel",
+      "crt": {
+        "dll": "opengl32",
+        "args": [
+          "-res={width},{height}"
+        ]
+      }
     },
     "flycast": {
       "name": "Flycast",
@@ -103,7 +116,11 @@
       "args": [
         "{rom_file}"
       ],
-      "url": "https://github.com/flyinghead/flycast"
+      "url": "https://github.com/flyinghead/flycast",
+      "crt": {
+        "dll": "dxgi",
+        "soft": 1
+      }
     },
     "mame-ffb": {
       "name": "MAME (FFB build)",
@@ -121,7 +138,15 @@
         "-ffb_gain",
         "80"
       ],
-      "missing_hint": ", or ordinary MAME in Emulators/MAME-full (no force feedback)"
+      "missing_hint": ", or ordinary MAME in Emulators/MAME-full (no force feedback)",
+      "crt": {
+        "dll": "opengl32",
+        "args": [
+          "-video",
+          "opengl"
+        ],
+        "soft": 0
+      }
     },
     "teknoparrot": {
       "name": "TeknoParrot",
@@ -162,7 +187,15 @@
         "{rom}",
         "-rompath",
         "{romdirs}"
-      ]
+      ],
+      "crt": {
+        "dll": "opengl32",
+        "args": [
+          "-video",
+          "opengl"
+        ],
+        "soft": 0
+      }
     }
   },
   "games": [
@@ -196,7 +229,13 @@
               "file": "../../roms/daytona.zip",
               "what": "Daytona USA, Revision A 1994 (MAME set)"
             }
-          ]
+          ],
+          "crt": {
+            "dll": "dxgi",
+            "args": [
+              "--fullscreen"
+            ]
+          }
         },
         {
           "id": "remodel",
@@ -232,7 +271,11 @@
       ],
       "libretro": [
         "MAME/Daytona USA (Japan, Revision A)"
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "srallyc",
@@ -270,7 +313,10 @@
               "file": "srallyc.zip",
               "what": "Sega Rally Championship (MAME split set)"
             }
-          ]
+          ],
+          "crt": {
+            "dll": "dxgi"
+          }
         },
         {
           "id": "recomp",
@@ -321,7 +367,11 @@
       ],
       "libretro": [
         "MAME/Sega Rally Championship - Twin_DX (Revision C)"
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "stcc",
@@ -367,7 +417,11 @@
       "libretro": [
         "MAME/Sega Touring Car Championship",
         "MAME/Sega Touring Car Championship (newer)"
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "indy500",
@@ -412,7 +466,11 @@
       ],
       "libretro": [
         "MAME/INDY 500 Twin (Revision A, Newer)"
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "overrev",
@@ -457,7 +515,11 @@
       ],
       "libretro": [
         "MAME/Over Rev (Model 2C, Revision A)"
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "dayto2pe_sm",
@@ -496,9 +558,16 @@
               "what": "adds a track",
               "optional": true
             }
-          ]
+          ],
+          "crt": {
+            "dll": "dxgi"
+          }
         }
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "srally2",
@@ -532,9 +601,16 @@
               "what": "your srally2.zip, which NicoLauncher asks for when it installs Sega Rally 2",
               "check": false
             }
-          ]
+          ],
+          "crt": {
+            "dll": "vulkan"
+          }
         }
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "scud",
@@ -577,9 +653,16 @@
               "what": "unlocks the Hornet",
               "optional": true
             }
-          ]
+          ],
+          "crt": {
+            "dll": "dxgi"
+          }
         }
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "scudplus",
@@ -588,7 +671,11 @@
       "system": "model3",
       "emulator": "supermodel",
       "rom": "scudplus",
-      "ffb": "native"
+      "ffb": "native",
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "lemans24",
@@ -597,7 +684,11 @@
       "system": "model3",
       "emulator": "supermodel",
       "rom": "lemans24",
-      "ffb": "native"
+      "ffb": "native",
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "eca",
@@ -626,9 +717,19 @@
               "file": "ROMs/eca.zip",
               "what": "Emergency Call Ambulance (MAME set)"
             }
-          ]
+          ],
+          "crt": {
+            "dll": "opengl32",
+            "args": [
+              "-res={width},{height}"
+            ]
+          }
         }
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "dirtdvls",
@@ -637,7 +738,11 @@
       "system": "model3",
       "emulator": "supermodel",
       "rom": "dirtdvls",
-      "ffb": "native"
+      "ffb": "native",
+      "crt": {
+        "lines": 384,
+        "columns": 496
+      }
     },
     {
       "id": "f355",
@@ -651,7 +756,11 @@
       "libretro": [
         "Sega_-_Naomi/Ferrari F355 Challenge (deluxe, no link)",
         "MAME/Ferrari F355 Challenge (deluxe, no link)"
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640
+      }
     },
     {
       "id": "maxspeed",
@@ -664,7 +773,11 @@
       "note": "Atomiswave. Runs in Flycast in place of Demul.",
       "libretro": [
         "Atomiswave/Maximum Speed"
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640
+      }
     },
     {
       "id": "ftspeed",
@@ -677,7 +790,11 @@
       "note": "Atomiswave. Runs in Flycast in place of Demul.",
       "libretro": [
         "Atomiswave/Faster Than Speed"
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640
+      }
     },
     {
       "id": "crzytaxi",
@@ -692,7 +809,11 @@
         "MAME/Crazy Taxi"
       ],
       "note": "The Naomi arcade original. No force feedback in Flycast for this game.",
-      "spring": 35
+      "spring": 35,
+      "crt": {
+        "lines": 480,
+        "columns": 640
+      }
     },
     {
       "id": "acedrive",
@@ -726,7 +847,10 @@
               "file": "roms/namcoc74.zip",
               "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
             }
-          ]
+          ],
+          "crt": {
+            "dll": "opengl32"
+          }
         },
         {
           "id": "mame-stock",
@@ -741,7 +865,11 @@
           "exe": null,
           "source": null
         }
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640
+      }
     },
     {
       "id": "victlap",
@@ -768,7 +896,11 @@
           "exe": null,
           "source": null
         }
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640
+      }
     },
     {
       "id": "crusnusa",
@@ -799,7 +931,10 @@
               "file": "crusnusa.zip",
               "what": "Cruis'n USA (MAME set)"
             }
-          ]
+          ],
+          "crt": {
+            "dll": "opengl32"
+          }
         },
         {
           "id": "mame-stock",
@@ -814,7 +949,11 @@
           "exe": null,
           "source": null
         }
-      ]
+      ],
+      "crt": {
+        "lines": 400,
+        "columns": 512
+      }
     },
     {
       "id": "crusnwld",
@@ -842,7 +981,11 @@
           "exe": null,
           "source": null
         }
-      ]
+      ],
+      "crt": {
+        "lines": 400,
+        "columns": 512
+      }
     },
     {
       "id": "calspeed",
@@ -870,7 +1013,11 @@
           "exe": null,
           "source": null
         }
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 512
+      }
     },
     {
       "id": "cischeat",
@@ -897,7 +1044,11 @@
           "exe": null,
           "source": null
         }
-      ]
+      ],
+      "crt": {
+        "lines": 216,
+        "columns": 256
+      }
     },
     {
       "id": "slipstrm",
@@ -911,7 +1062,11 @@
         "MAME/Slip Stream (Brazil 950515)"
       ],
       "note": "Sega System 32, on the full MAME: its driver sends no wheel motor signal, so there is no force feedback.",
-      "spring": 50
+      "spring": 50,
+      "crt": {
+        "lines": 224,
+        "columns": 320
+      }
     },
     {
       "id": "ridgerac",
@@ -957,7 +1112,10 @@
               "file": "roms/namcoc74.zip",
               "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
             }
-          ]
+          ],
+          "crt": {
+            "dll": "dxgi"
+          }
         },
         {
           "id": "mame-stock",
@@ -975,7 +1133,11 @@
       ],
       "libretro": [
         "MAME/Ridge Racer (Rev. RR2, World)"
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640
+      }
     },
     {
       "id": "raverace",
@@ -1024,7 +1186,10 @@
               "file": "roms/namcoc74.zip",
               "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
             }
-          ]
+          ],
+          "crt": {
+            "dll": "dxgi"
+          }
         },
         {
           "id": "namco22",
@@ -1049,7 +1214,10 @@
               "file": "roms/namcoc74.zip",
               "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
             }
-          ]
+          ],
+          "crt": {
+            "dll": "opengl32"
+          }
         },
         {
           "id": "mame-stock",
@@ -1067,7 +1235,11 @@
       ],
       "libretro": [
         "MAME/Rave Racer (Rev. RV2, World)"
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640
+      }
     },
     {
       "id": "dirtdash",
@@ -1124,7 +1296,12 @@
           "file": "roms/dirtdasha.zip",
           "what": "the DT2 Ver.A files, from MAME's dirtdasha clone set"
         }
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640,
+        "dll": "opengl32"
+      }
     },
     {
       "id": "mkgp2",
@@ -1153,10 +1330,17 @@
               "what": "your Mario Kart Arcade GP 2 disc image (.iso, GGPE02), added in OpenGP",
               "check": false
             }
-          ]
+          ],
+          "crt": {
+            "dll": "dxgi"
+          }
         }
       ],
-      "default": "opengp"
+      "default": "opengp",
+      "crt": {
+        "lines": 480,
+        "columns": 640
+      }
     },
     {
       "id": "fzeroax",
@@ -1307,7 +1491,12 @@
           "file": "roms/vr.zip",
           "what": "Virtua Racing (MAME set)"
         }
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 496,
+        "dll": "dxgi"
+      }
     },
     {
       "id": "ridgera2",
@@ -1345,7 +1534,10 @@
               "file": "roms/namcoc74.zip",
               "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
             }
-          ]
+          ],
+          "crt": {
+            "dll": "opengl32"
+          }
         },
         {
           "id": "mame",
@@ -1401,7 +1593,12 @@
           "file": "roms/namcoc74.zip",
           "what": "the Namco C74 sound chip's program (MAME's namcoc74 set)"
         }
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640,
+        "dll": "dxgi"
+      }
     },
     {
       "id": "motoxgo",
@@ -1422,7 +1619,12 @@
           "file": "roms/motoxgo.zip",
           "what": "Motocross Go! (MAME set)"
         }
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640,
+        "dll": "opengl32"
+      }
     },
     {
       "id": "or2006",
@@ -1459,7 +1661,10 @@
               "what": "an installed PC copy of OutRun 2006: Coast 2 Coast, with Multi Input unpacked into its folder",
               "check": false
             }
-          ]
+          ],
+          "crt": {
+            "dll": "d3d9"
+          }
         }
       ],
       "multiplayer": {
@@ -1471,7 +1676,11 @@
           "what": "an installed PC copy of OutRun 2006: Coast 2 Coast, chosen with Browse in its launcher",
           "check": false
         }
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640
+      }
     },
     {
       "id": "ct3",
@@ -1513,7 +1722,13 @@
           "file": "rom/initdv3j.zip|rom/317-0379-jpn.pic|rom/initdv3e.zip|rom/317-0384-com.pic",
           "what": "its key: initdv3j.zip or 317-0379-jpn.pic for the Japanese disc, initdv3e.zip or 317-0384-com.pic for the English one"
         }
-      ]
+      ],
+      "crt": {
+        "lines": 480,
+        "columns": 640,
+        "dll": "dxgi",
+        "bits": 64
+      }
     },
     {
       "id": "rush",
@@ -1537,7 +1752,12 @@
           "what": "the sfrushrk hard drive (CHD or dump) and audio.u62, .u61, .u53, .u49 (or a zip of them), given in ProjectR's own setup",
           "check": false
         }
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 512,
+        "dll": "vulkan"
+      }
     },
     {
       "id": "rush2049",
@@ -1561,7 +1781,12 @@
           "what": "the sf2049se, sf2049te or sf2049tea hard drive (CHD or dump), given in ProjectR's own setup",
           "check": false
         }
-      ]
+      ],
+      "crt": {
+        "lines": 384,
+        "columns": 512,
+        "dll": "vulkan"
+      }
     }
   ],
   "_updates_help": "Checked at each start (settings.check_updates). 'mode': 'auto' installs a new GitHub release by itself (the emulators); 'ask' only tells you, and the Menu has Update / Install buttons (the ports). A release is laid over 'dir': files matching 'keep' are never overwritten once there ('merge_ini' ones get new settings added, yours kept), 'skip' ones are not copied, replaced files go to Updates/backup first, and 'needs' copies your ROMs in after a fresh install. 'exe' tells it is installed (and dates a copy found with no record). 'kind': 'nicolauncher' (Sega Rally 2 Native: its installed commit vs GitHub; NicoLauncher does the install) or 'git' (the Daytona recomp: git pull and its setup.ps1, in a window of its own). 'only_if_installed': installed by hand, never from the Menu. The release each one is on is in updates.json.",

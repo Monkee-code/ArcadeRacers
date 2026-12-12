@@ -15,6 +15,7 @@ from dataclasses import replace
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 import artwork  # noqa: E402
+import crt  # noqa: E402
 import mods  # noqa: E402
 import spring as spring_mod  # noqa: E402
 import updater  # noqa: E402
@@ -962,6 +963,189 @@ class FakeSDL:
     def SDL_HapticClose(self, h): self.calls.append(("close",))
 
 
+def fake_exe(path: Path, bits: int = 64) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    head = b"MZ" + bytes(58) + (64).to_bytes(4, "little") + b"PE\0\0"
+    path.write_bytes(head + (0x8664 if bits == 64 else 0x14C).to_bytes(2, "little") + b"rest")
+    return path
+
+
+def fake_crt(folder: Path) -> Path:
+    (folder / "Shaders").mkdir(parents=True)
+    (folder / "ReShade64.dll").write_bytes(b"MZ 64-bit ReShade")
+    (folder / "ReShade32.dll").write_bytes(b"MZ 32-bit ReShade")
+    for name in (crt.SHADER, "ReShade.fxh"):
+        (folder / "Shaders" / name).write_text("effect", encoding="utf-8")
+    return folder
+
+
+class CrtTests(unittest.TestCase):
+    SPEC = {"lines": 384, "columns": 496, "dll": "opengl32"}
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.crt = fake_crt(self.dir / "CRT")
+        self.exe = fake_exe(self.dir / "Game" / "game.exe")
+
+    def test_goes_in_for_the_game_and_comes_out_after(self):
+        env = crt.put_in(self.crt, "daytona", self.exe, self.SPEC, 2560, 1440)
+        dll = self.exe.parent / "opengl32.dll"
+        self.assertEqual(dll.read_bytes(), b"MZ 64-bit ReShade")
+        self.assertEqual(env["RESHADE_DISABLE_INPUT_HOOK"], "1")  # the wheel and its force feedback stay the game's
+        self.assertTrue((Path(env["RESHADE_BASE_PATH_OVERRIDE"]) / "ReShade.ini").is_file())
+        self.assertTrue(crt.take_out(self.crt))
+        self.assertEqual(sorted(p.name for p in self.exe.parent.iterdir()), ["game.exe"])
+        self.assertFalse((self.crt / "in-use.txt").exists())
+
+    def test_a_games_own_dll_is_never_touched(self):
+        own = self.exe.parent / "opengl32.dll"
+        own.write_bytes(b"MZ the game's own")
+        with self.assertRaises(crt.CrtError):
+            crt.put_in(self.crt, "x", self.exe, self.SPEC, 2560, 1440)
+        crt.take_out(self.crt)
+        self.assertEqual(own.read_bytes(), b"MZ the game's own")
+        own.unlink()
+        crt.put_in(self.crt, "x", self.exe, self.SPEC, 2560, 1440)
+        own.write_bytes(b"MZ put there meanwhile")  # ours was replaced by something else while the game ran
+        self.assertTrue(crt.take_out(self.crt))
+        self.assertEqual(own.read_bytes(), b"MZ put there meanwhile")
+
+    def test_one_still_in_use_is_taken_out_later(self):
+        crt.put_in(self.crt, "x", self.exe, self.SPEC, 2560, 1440)
+        with mock.patch.object(Path, "unlink", side_effect=PermissionError):
+            self.assertFalse(crt.take_out(self.crt))
+        self.assertTrue((self.exe.parent / "opengl32.dll").exists())
+        self.assertTrue(crt.take_out(self.crt))
+        self.assertFalse((self.exe.parent / "opengl32.dll").exists())
+
+    def test_32bit_games_and_starters_of_64bit_ones(self):
+        exe = fake_exe(self.dir / "Old" / "old.exe", bits=32)
+        crt.put_in(self.crt, "old", exe, {**self.SPEC, "dll": "d3d9"}, 1920, 1080)
+        self.assertEqual((exe.parent / "d3d9.dll").read_bytes(), b"MZ 32-bit ReShade")
+        crt.take_out(self.crt)
+        crt.put_in(self.crt, "old", exe, {**self.SPEC, "dll": "dxgi", "bits": 64}, 1920, 1080)
+        self.assertEqual((exe.parent / "dxgi.dll").read_bytes(), b"MZ 64-bit ReShade")
+
+    def test_vulkan_needs_nothing_beside_the_game(self):
+        env = crt.put_in(self.crt, "rush", self.exe, {**self.SPEC, "dll": "vulkan"}, 2560, 1440)
+        self.assertIn(crt.LAYER, env["VK_INSTANCE_LAYERS"])
+        layer = json.loads((Path(env["VK_ADD_LAYER_PATH"]) / "ReShade.json").read_text(encoding="utf-8"))
+        self.assertEqual(Path(layer["layer"]["library_path"]), self.crt / "ReShade64.dll")
+        self.assertEqual([p.name for p in self.exe.parent.iterdir()], ["game.exe"])
+
+    def test_scanlines_follow_the_original_monitor_and_the_screen(self):
+        def lines(spec, h): return crt.shape(spec, h * 16 // 9, h)["scanline_thickness"]
+        self.assertEqual([lines({"lines": n}, 1440) for n in (216, 384, 480)], [7, 4, 3])
+        self.assertEqual([lines({"lines": n}, 2160) for n in (216, 384, 480)], [10, 6, 4])
+        self.assertEqual(lines({"lines": 480}, 720), 2)  # one pixel per line would show no lines at all
+        for h in (720, 1080, 1440, 2160, 4320):  # other widths tint the picture
+            self.assertEqual(crt.shape(self.SPEC, 0, h)["mask_triad_width"] % 3, 0)
+
+    def test_installing_takes_only_what_it_needs(self):
+        new = self.dir / "New"
+
+        def fetch(url, out, sha256=None):
+            if "reshade.me" in url:
+                self.assertTrue(sha256)
+                with zipfile.ZipFile(out, "w") as z:
+                    for n in ("ReShade64.dll", "ReShade32.dll", "other.txt"):
+                        z.writestr(n, b"MZ" if n.endswith("dll") else b"x")
+            elif "crt-royale" in url:
+                with zipfile.ZipFile(out, "w") as z:
+                    z.writestr("r-1/reshade-shaders/Shaders/crt-royale.fx", "fx")
+                    z.writestr("r-1/reshade-shaders/Shaders/../../../evil.txt", "no")
+                    z.writestr("r-1/README.md", "no")
+            else:
+                out.write_text("header", encoding="utf-8")
+            return out
+
+        crt.install(new, fetch=fetch)
+        self.assertTrue(crt.installed(new))
+        self.assertEqual(sorted(p.name for p in new.rglob("*") if p.is_file()),
+                         ["ReShade.fxh", "ReShade32.dll", "ReShade64.dll", "crt-royale.fx"])
+        self.assertFalse(list(self.dir.rglob("evil.txt")))
+
+
+class CrtMenuTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        wl.pygame.init()
+        cls.app = wl.App(headless=True)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        p = mock.patch.object(wl, "CRT_DIR", self.dir / "CRT")
+        p.start()
+        self.addCleanup(p.stop)
+        self.app.crt_on, self.app.crt_games, self.app.builds, self.app.state = False, {}, {}, "browse"
+
+    def select(self, gid):
+        self.app.tab = 0
+        self.app.sel[0] = [g.id for g in self.app.tab_games()].index(gid)
+        return self.app.current_game()
+
+    def labels(self):
+        return [label for label, _ in self.app.menu_items()]
+
+    def press(self, start):
+        next(fn for label, fn in self.app.menu_items() if label.startswith(start))()
+
+    def test_offered_only_where_it_belongs(self):
+        self.select("daytona")
+        self.assertTrue(any(x.startswith("Install the CRT filter") for x in self.labels()))
+        self.assertFalse(any(x.startswith("CRT filter") for x in self.labels()))
+        fake_crt(wl.CRT_DIR)
+        self.assertIn("CRT filter: off", self.labels())
+        self.select("wmmt6rr")  # made for a flat panel
+        self.assertNotIn("CRT filter: off", self.labels())
+
+    def test_one_switch_for_all_and_one_per_game(self):
+        app = self.app
+        fake_crt(wl.CRT_DIR)
+        daytona = self.select("daytona")
+        self.assertFalse(app.crt_of(daytona))
+        self.press("CRT filter:")
+        self.assertTrue(app.crt_of(daytona))
+        taxi = self.select("crzytaxi")
+        self.assertFalse(app.crt_of(taxi))
+        self.press("CRT filter for all")
+        self.assertTrue(app.crt_of(taxi))
+        self.press("CRT filter:")
+        self.assertFalse(app.crt_of(taxi))
+        self.assertTrue(app.crt_of(daytona))
+        self.assertFalse(app.crt_of(next(g for g in app.config.games if g.id == "wmmt6rr")))
+
+    def test_every_version_says_for_itself_how_the_filter_gets_in(self):
+        emus = self.app.config.emulators
+        dirt = next(g for g in self.app.config.games if g.id == "dirtdash")  # a port, with MAME as another version
+        specs = {v: wl.crt_spec(dirt, g, emus) for v, _, g in wl.game_versions(dirt, emus)}
+        self.assertNotIn("args", specs["main"])
+        self.assertEqual(specs["mame"]["args"], ["-video", "opengl"])
+        sega = next(g for g in self.app.config.games if g.id == "srallyc")
+        specs = {v: wl.crt_spec(sega, g, emus) for v, _, g in wl.game_versions(sega, emus)}
+        self.assertEqual(specs["wanszai"]["dll"], "dxgi")
+        self.assertIsNone(specs["remodel"])
+
+    def test_the_game_starts_even_when_the_filter_cannot(self):
+        app = self.app
+        fake_crt(wl.CRT_DIR)
+        g = self.select("daytona")
+        app.crt_on = True
+        exe = fake_exe(self.dir / "SM" / "supermodel.exe")
+        plan = wl.LaunchPlan([str(exe), "x.zip"], exe.parent, None, None)
+        with mock.patch.object(crt, "screen_size", return_value=(2560, 1440)), mock.patch.object(wl, "log"):
+            extra, env = app.crt_start(g, app.effective(g), plan)
+            self.assertEqual(extra, ["-res=2560,1440"])
+            self.assertIn("PATH", {k.upper() for k in env})
+            crt.take_out(wl.CRT_DIR)
+            (exe.parent / "opengl32.dll").write_bytes(b"MZ its own")
+            self.assertEqual(app.crt_start(g, app.effective(g), plan), ([], None))
+
+
 class SpringTests(unittest.TestCase):
     def test_holds_and_lets_go(self):
         sdl = FakeSDL()
@@ -1049,7 +1233,7 @@ class SpringMenuTests(unittest.TestCase):
         plan = types.SimpleNamespace(ready=True, cmd=["game.exe"], cwd=Path("."), url=None, problem=None)
         with mock.patch.object(wl, "plan_launch", return_value=plan), \
                 mock.patch.object(wl, "prepare_launch", return_value=[]), \
-                mock.patch.object(wl.subprocess, "Popen", side_effect=lambda cmd, cwd: started.append(cmd)):
+                mock.patch.object(wl.subprocess, "Popen", side_effect=lambda cmd, cwd=None, env=None: started.append(cmd)):
             app.launch(g)
             app.update(20)
             app.game_ended(killed=False)
@@ -1073,7 +1257,7 @@ class SpringMenuTests(unittest.TestCase):
         plan = types.SimpleNamespace(ready=True, cmd=["game.exe"], cwd=Path("."), url=None, problem=None)
         with mock.patch.object(wl, "plan_launch", return_value=plan), \
                 mock.patch.object(wl, "prepare_launch", return_value=[]), \
-                mock.patch.object(wl.subprocess, "Popen", side_effect=lambda cmd, cwd: started.append(cmd)):
+                mock.patch.object(wl.subprocess, "Popen", side_effect=lambda cmd, cwd=None, env=None: started.append(cmd)):
             app.state = "browse"
             app.launch(g)
             app.update(1)

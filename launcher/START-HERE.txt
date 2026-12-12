@@ -20,6 +20,8 @@ Wheels: this is a test build, and its force feedback has not been tried on many 
 strength set low, above all on a direct-drive wheel, and keep your hands clear until you know how it behaves.
 Menu > Centring springs turns the launcher's own spring off.
 
+CRT filter: Menu > Install the CRT filter, then turn it on there for all games of the tube era or one by one.
+
 Internet: it checks GitHub and the ports' own pages for updates when it starts ("check_updates": false in
 launcher.json turns that off). It installs a new emulator or port only when you pick Install in the Menu; after
 that, Flycast and the Supermodel FFB build are kept up to date by themselves.

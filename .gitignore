@@ -10,6 +10,7 @@ bindings.json
 updates.json
 launcher.log
 Updates/
+CRT/
 *.zip
 *.7z
 *.chd
