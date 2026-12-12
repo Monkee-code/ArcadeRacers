@@ -83,7 +83,7 @@ def main(version: str):
             if p.is_file():
                 z.write(p, f"ArcadeRacers/{p.relative_to(top).as_posix()}")
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
-    (top.parent / "SHA256SUMS.txt").write_text(f"{digest}  {out.name}\n", encoding="utf-8")
+    (top.parent / "SHA256SUMS.txt").write_text(f"{digest}  {out.name}\n", encoding="utf-8", newline="\n")
     print(f"{out.name}  {out.stat().st_size / 1e6:.1f} MB  {digest}")
 
 
