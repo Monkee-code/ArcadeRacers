@@ -302,6 +302,20 @@ class BuildChoiceTests(unittest.TestCase):
         finally:
             app.available = {}
 
+    def test_super3dx_regions(self):
+        game = self.select("wmmt3dxp")
+        port = next(g for _, _, g in wl.game_versions(game, self.app.config.emulators)
+                    if g.source == "super3dxplus")
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(wl, "APP_DIR", Path(folder)):
+            self.assertIsNone(wl.plan_launch(port, {}).cmd)
+            for region in ("Export", "Japan", "JP"):
+                exe = Path(folder) / "PC" / "Super3DXPlus" / ("Super3DXPlus-" + region) / "super3dx.exe"
+                exe.parent.mkdir(parents=True)
+                exe.touch()
+                plan = wl.plan_launch(port, {})
+                self.assertEqual(plan.cmd, [str(exe)])
+                self.assertEqual(plan.cwd, exe.parent)
+
     def test_a_version_that_can_start_stands_in(self):
         app = self.app
         g = self.select("wmmt3dxp")
@@ -462,6 +476,24 @@ class UpdaterTests(unittest.TestCase):
 
     def run_updates(self, tag="v2"):
         return updater.run_updates([self.src], self.app, self.state, get_json=self.releases(tag), fetch=self.fetch)
+
+    def test_startup_cache_expires_and_force_bypasses(self):
+        get = mock.Mock(side_effect=self.releases("v1"))
+        with mock.patch.object(updater.time, "time") as now:
+            for stamp, force, calls in [(100, False, 1), (101, False, 1), (21700, False, 2), (21701, True, 3)]:
+                now.return_value = stamp
+                r, = updater.run_updates([self.src], self.app, self.state, get_json=get, startup=True, force=force)
+                self.assertEqual(r.action, "current")
+                self.assertEqual(get.call_count, calls)
+
+    def test_startup_cache_rechecks_changes_and_errors(self):
+        src = updater.Source.from_dict(dict(self.src, mode="ask"))
+        state = updater.load_state(self.state)
+        get = mock.Mock(side_effect=[self.releases("v1")(""), OSError("403"), self.releases("v2")("")])
+        self.assertEqual(updater.check(src, self.app, state, get, startup=True).action, "current")
+        state["emu"]["tag"] = "v0"
+        self.assertEqual(updater.check(src, self.app, state, get, startup=True).action, "failed")
+        self.assertEqual(updater.check(src, self.app, state, get, startup=True).action, "available")
 
     def test_new_release_is_laid_over_the_folder(self):
         (r,) = self.run_updates()
@@ -725,7 +757,7 @@ class ModsTests(unittest.TestCase):
         started = []
         r = updater.apply(self.src, r.release, self.app, {}, launch=lambda cmd, cwd: started.append(cmd))
         self.assertEqual((r.action, r.detail), ("started", "Choose Update in the game"))
-        self.assertEqual(started, [[str(self.game / "game.exe")]])
+        self.assertEqual(started, [[str(self.game.resolve() / "game.exe")]])
         (self.game / "data" / "version.txt").write_text("0.3.95-community-replays.69")
         self.assertEqual(updater.check(self.src, self.app, {}, get_json=self.get_json).action, "current")
 

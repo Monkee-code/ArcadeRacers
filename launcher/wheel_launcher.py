@@ -395,6 +395,14 @@ def plan_launch(game: Game, emulators: dict) -> LaunchPlan:
     if not exe:
         return LaunchPlan(None, None, "Not installed: set its 'exe' in launcher.json", game.url)
     exe_path = resolve_path(exe, APP_DIR)
+    if (game.source == "super3dxplus" and exe_path.parent.name in
+            ("Super3DXPlus-JP", "Super3DXPlus-Japan", "Super3DXPlus-Export") and not exe_path.is_file()):
+        # Older builds used JP. Current builds use the region from build-info.json.
+        for region in ("Japan", "JP", "Export"):
+            candidate = exe_path.parent.with_name("Super3DXPlus-" + region) / exe_path.name
+            if candidate.is_file():
+                exe_path = candidate
+                break
     label = emu.get("name", "Game")
     if not exe_path.is_file():
         plan = LaunchPlan(None, None, f"{label} not found: put it in {show_path(exe_path.parent)}"
@@ -886,7 +894,7 @@ class UpdateRunner:
 
     def work(self):
         try:
-            results = updater.run_updates(self.sources, APP_DIR, UPDATES_PATH, self.status)
+            results = updater.run_updates(self.sources, APP_DIR, UPDATES_PATH, self.status, startup=True)
         except Exception as e:  # never take the launcher down
             log(f"updates: {e!r}")
             results = []

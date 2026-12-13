@@ -472,8 +472,27 @@ def _version_key(v: str):
     return tuple(int(x) for x in re.findall(r"\d+", v))
 
 
-def check(src: Source, app_dir: Path, state: dict, get_json=_get_json, get_text=_get_text) -> Result:
-    """What there is to do for a source, without changing anything but a first record."""
+def check(src: Source, app_dir: Path, state: dict, get_json=_get_json, get_text=_get_text,
+          *, startup=False) -> Result:
+    """Compare local versions with upstream. Only reuse confirmed matches at startup."""
+    cache_key = "current:" + src.id
+
+    def signature(version):
+        return [src.repo, src.kind, src.branch, src.asset, src.prerelease, version]
+
+    def recent(version):
+        entry = state.get(cache_key)
+        if startup and version and isinstance(entry, dict) and entry.get("key") == signature(version):
+            stamp = entry.get("time")
+            if isinstance(stamp, (int, float)) and 0 <= time.time() - stamp < 6 * 3600:
+                return True
+        state.pop(cache_key, None)
+        return False
+
+    def remember(version):
+        if startup and version:
+            state[cache_key] = {"key": signature(version), "time": time.time()}
+
     if not src.enabled:
         return Result(src, "disabled")
     present = is_installed(src, app_dir)
@@ -499,11 +518,14 @@ def check(src: Source, app_dir: Path, state: dict, get_json=_get_json, get_text=
         if not present:
             return Result(src, "not installed")
         mine = local_commit(src, app_dir)
+        if recent(mine):
+            return Result(src, "current", "", mine[:7], mine[:7])
         try:
             theirs = latest_commit(src, get_json)
         except UpdateError as e:
             return Result(src, "failed", str(e), mine)
         if mine and (theirs.startswith(mine) or mine.startswith(theirs)):
+            remember(mine)
             return Result(src, "current", "", mine[:7], theirs[:7])
         return Result(src, "available", "", (mine or "?")[:7], theirs[:7], Release(theirs[:7]))
     if not present:  # never downloaded unasked: the Menu's Install does that
@@ -515,6 +537,8 @@ def check(src: Source, app_dir: Path, state: dict, get_json=_get_json, get_text=
             old = re.search(src.version_regex, text).group(1) if src.version_regex else text.split()[0]
         except (OSError, AttributeError, IndexError) as e:
             return Result(src, "failed", f"no version found in {src.version_file}: {e}")
+    if recent(old):
+        return Result(src, "current", "", old, old)
     try:
         rels = releases(src, get_json)
     except UpdateError as e:
@@ -522,6 +546,7 @@ def check(src: Source, app_dir: Path, state: dict, get_json=_get_json, get_text=
     latest = rels[0]
     if src.version_file and present:
         if old.lstrip("vV") == latest.tag.lstrip("vV"):
+            remember(old)
             return Result(src, "current", "", old, latest.tag)
         return Result(src, "available", "", old, latest.tag, latest)
     if old is None and present and (src.only_if_installed or src.mode == "ask"):
@@ -531,8 +556,10 @@ def check(src: Source, app_dir: Path, state: dict, get_json=_get_json, get_text=
                          "note": "found installed: matched by its exe" if exe else "found installed"}
         old = guess.tag
         if guess.tag == latest.tag:
+            remember(guess.tag)
             return Result(src, "adopted", "", None, latest.tag)
     if old == latest.tag:
+        remember(old)
         return Result(src, "current", "", old, latest.tag)
     return Result(src, "available", "", old, latest.tag, latest)
 
@@ -616,23 +643,23 @@ def copy_needs(src: Source, app_dir: Path, target: Path) -> list:
 
 
 def update_source(src: Source, app_dir: Path, state: dict, status=lambda msg, frac=None: None,
-                  get_json=_get_json, fetch=None, force: bool = False) -> Result:
+                  get_json=_get_json, fetch=None, force: bool = False, *, startup=False) -> Result:
     """Check one source, and install what's new when it updates by itself (or force)."""
-    r = check(src, app_dir, state, get_json)
+    r = check(src, app_dir, state, get_json, startup=startup and not force)
     if r.action == "available" and (src.mode == "auto" or force) and src.kind == "release":
         return apply(src, r.release, app_dir, state, status, fetch)
     return r
 
 
 def run_updates(sources: list, app_dir: Path, state_path: Path, status=lambda msg, frac=None: None,
-                get_json=_get_json, fetch=None, force: bool = False) -> list:
+                get_json=_get_json, fetch=None, force: bool = False, *, startup=False) -> list:
     state = load_state(state_path)
     results = []
     for d in sources:
         src = Source.from_dict(d) if isinstance(d, dict) else d
         status(f"Checking {src.name}", None)
         before = json.dumps(state, sort_keys=True)
-        r = update_source(src, app_dir, state, status, get_json, fetch, force)
+        r = update_source(src, app_dir, state, status, get_json, fetch, force, startup=startup)
         results.append(r)
         if json.dumps(state, sort_keys=True) != before:
             save_state(state_path, state)

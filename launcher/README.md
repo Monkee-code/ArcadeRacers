@@ -258,8 +258,9 @@ grille and a curved screen.
 
 ## Updates
 
-Each time it starts, the launcher asks GitHub what's new for everything under `updates` in `launcher.json`. It does
-this in the background and the menu works meanwhile; the top right corner shows what it's doing.
+The launcher checks for updates in the background at startup. When GitHub confirms that an installed version is
+current, the launcher reuses that result for six hours unless the version or release criteria change. Failed checks
+and pending updates are checked again on the next start. `--update` bypasses the cache and installs updates.
 
 - **Emulators update by themselves** (`"mode": "auto"`): the Supermodel FFB build and Flycast, once they're
   installed. Nothing is ever downloaded for the first time unless you pick **Install** in the Menu.
@@ -357,7 +358,8 @@ The launcher shows the author's note when you pick the FFB build. In the author'
   but it is for Patreon supporters and needs the GD-ROM image (MAME's `crtaxihr` set has only its security chip).
   Xidi isn't used: it only talks to XInput controllers, and a DirectInput wheel gets the game's shake directly.
 - **Super3DX+** is built from your TeknoParrot copy of Maximum Tune 3DX+ by its `setup.bat`; the launcher starts
-  `PC\Super3DXPlus\Super3DXPlus-JP\super3dx.exe` once that has finished.
+  `super3dx.exe` under `PC\Super3DXPlus`. It checks the configured folder first, then looks for
+  `Super3DXPlus-Japan`, `Super3DXPlus-JP` and `Super3DXPlus-Export`.
 - **Mario Kart Arcade GP 2 (OpenGP)**: the first Play in OpenGP builds the game from your disc image, once per version.
 
 ## Tests
