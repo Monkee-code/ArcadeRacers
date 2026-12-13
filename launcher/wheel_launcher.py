@@ -44,7 +44,7 @@ STATE_PATH = APP_DIR / "state.json"  # view, last tab and game
 UPDATES_PATH = APP_DIR / "updates.json"  # the release each updated folder is on
 # Files packed into the exe (PyInstaller's _MEIPASS), else beside this file: the window's icon
 RES_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-ICON_PATH = RES_DIR / "icon" / "ArcadeRacers-icon-1024-night.png"
+ICON_PATH = RES_DIR / "icon" / "ArcadeRacers-icon-1024.png"
 
 W, H = 1280, 720
 COLS, ROWS_VISIBLE = 5, 3
