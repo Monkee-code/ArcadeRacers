@@ -1,7 +1,5 @@
 # ArcadeRacers
 
-![ArcadeRacers icon](launcher/icon/preview-sizes-night.png)
-
 A wheel-driven launcher for arcade racing games on Windows, and the force-feedback work behind it: you browse,
 start and quit every game with the wheel and pedals, and each game gets the best force feedback available for it.
 
